@@ -357,8 +357,9 @@ function ecraEntrar(extra){
     $('#app').innerHTML = '<div class="pag" style="padding:0">'+entTopo()+'<div class="ent-corpo"><div class="cartao">'+
       '<h3 style="justify-content:center;margin-bottom:6px">Bem-vindo à JAM</h3><p class="mut peq" style="text-align:center;margin:0 0 14px">Entra com o teu telemóvel.</p>'+
       '<button class="btn larga" onclick="ecraEntrar({modo:\'entrar\'})">Entrar</button>'+
-      '<button class="btn amar larga" style="margin-top:10px" onclick="ecraEntrar({modo:\'pedir\'})">Pedir acesso</button></div>'+
-      '<div class="cartao" style="text-align:center"><div class="mut peq">Primeira vez? Pede acesso. Um admin aprova e depois entras com o teu telemóvel.</div></div></div></div>';
+      '<button class="btn amar larga" style="margin-top:10px" onclick="ecraEntrar({modo:\'pedir\'})">Pedir acesso</button>'+
+      '<button class="btn sec larga" style="margin-top:10px" onclick="ecraConvidado()">Conhecer a JAM</button></div>'+
+      '<div class="cartao" style="text-align:center"><div class="mut peq">Primeira vez? Pede acesso. Um admin aprova e depois entras com o teu telemóvel. Só queres saber mais? Carrega em "Conhecer a JAM".</div></div></div></div>';
     return;
   }
   var pedir = extra.modo==='pedir';
@@ -386,6 +387,23 @@ function entrar(modo){
     $('#app').innerHTML='<div class="pag" style="padding:0">'+entTopo('A abrir…')+'</div>';
     carregar();
   }).catch(function(e){ ecraEntrar({modo:modo,nome:nome,tel:tel,erro:e.message}); });
+}
+function ecraConvidado(){
+  $('#nav').innerHTML=''; window.scrollTo(0,0);
+  var topo='<div class="pag" style="padding:0">'+entTopo('Conhecer a JAM')+'<div class="ent-corpo">';
+  $('#app').innerHTML=topo+'<div class="cartao"><div class="vazio">A carregar…</div></div></div></div>';
+  call('publico').then(function(p){
+    var hj=String(p.hoje||''), anos=+hj.slice(0,4)-2004-(hj.slice(5)<'05-13'?1:0);
+    var pc=String(p.principais||'').split('\n'), pr=function(k){ return (pc[k]&&pc[k].trim())||PRINCIPAL0[k]; };
+    var h=topo+'<div class="cartao"><h3>Quem somos</h3><p style="margin:0;line-height:1.6">A JAM - Geraz do Lima é um grupo de jovens fundado a 13 de maio de 2004 ('+anos+' anos). Desde 2015 tem também o grupo dos juvenis.</p>'+
+      (p.historia?'<p style="white-space:pre-wrap;line-height:1.6;margin:10px 0 0">'+esc(p.historia)+'</p>':'')+'</div>';
+    h+='<div class="cartao"><h3>O nosso ano</h3>'+MESES_L.map(function(m,k){ return '<div class="linha entre" style="padding:6px 0;border-bottom:1px solid var(--linha)"><span class="mut peq" style="text-transform:capitalize">'+m+'</span><b class="peq" style="text-align:right">'+esc(pr(k))+'</b></div>'; }).join('')+'</div>';
+    var ds=(p.datas||[]);
+    if(ds.length) h+='<div class="cartao"><h3>Datas a reservar</h3>'+ds.map(function(a){ return '<div style="padding:6px 0;border-bottom:1px solid var(--linha)"><b>'+esc(a.titulo)+'</b><div class="mut peq">'+(a.inicio?esc(dataBonita(a.inicio)):'Data por marcar · '+(a.mes?MESES_L[a.mes-1]+' ':'')+esc(a.ano||''))+'</div></div>'; }).join('')+'</div>';
+    h+='<div class="cartao" style="text-align:center"><h3 style="justify-content:center">Queres fazer parte?</h3><p class="mut peq" style="margin:0 0 12px">Pede acesso. Um admin da JAM aprova o pedido e depois entras com o teu telemóvel.</p>'+
+      '<button class="btn amar larga" onclick="ecraEntrar({modo:\'pedir\'})">Quero entrar</button><button class="ligacao" onclick="ecraEntrar()">← Voltar</button></div></div></div>';
+    $('#app').innerHTML=h;
+  }).catch(function(e){ $('#app').innerHTML=topo+'<div class="cartao"><div class="vazio">Não foi possível carregar. '+esc(e.message||e)+'</div><button class="ligacao" onclick="ecraEntrar()">← Voltar</button></div></div></div>'; });
 }
 function ecraPendente(nome){
   $('#nav').innerHTML='';
@@ -603,8 +621,8 @@ VISTAS.quiz = function(){
 };
 VISTAS.historia = function(){
   var t=S.d.historia||'', anos=+String(S.d.hoje).slice(0,4)-2004-(String(S.d.hoje).slice(5)<'05-13'?1:0);
-  var h=hero('azul','A nossa história','Fundada a 13 de maio de 2004 · '+anos+' anos',"ir('grupo')");
-  return h+'<div class="pag"><div class="cartao">'+(t?'<div style="white-space:pre-wrap;line-height:1.6">'+esc(t)+'</div>':'<div class="vazio">A JAM - Geraz do Lima nasceu a 13 de maio de 2004. A história completa vem a caminho.</div>')+'</div></div>';
+  var h=hero('azul','A nossa história','Fundada a 13 de maio de 2004 · '+anos+' anos · Juvenis desde 2015',"ir('grupo')");
+  return h+'<div class="pag"><div class="cartao">'+(t?'<div style="white-space:pre-wrap;line-height:1.6">'+esc(t)+'</div>':'<div class="vazio">A JAM - Geraz do Lima nasceu a 13 de maio de 2004. Em 2015 nasceu o grupo dos juvenis. A história completa vem a caminho.</div>')+'</div></div>';
 };
 VISTAS.estatutos = function(){
   var t=S.d.estatutos||'', link=/^https?:\/\/\S+$/.test(t.trim());
@@ -1424,21 +1442,23 @@ function criaWords(){
   }).then(function(){ render(); }).catch(function(e){ S.resW=''; render(); erro(e); });
 }
 /* ---------- v9: Grupo e perfis ---------- */
-var MARCOS=['Entrada na JAM','Símbolo','Camisola pré-jamista','T-shirt JAM','Polo JAM','Placa JAM - 15 anos','Placa JAM - 25 anos'];
+var MARCOS=['Entrada na JAM','Passagem a Jovem','Símbolo','Camisola pré-jamista','T-shirt JAM','Polo JAM','Placa JAM - 15 anos','Placa JAM - 25 anos'];
 var DIRECAO=['Presidente','Vice-Presidente','1.º Dinamizador','2.º Dinamizador','1.º Dinamizador Juvenil','2.º Dinamizador Juvenil','1.º Secretário','2.º Secretário','Tesoureiro'];
 var CARGOS=DIRECAO.concat(['Responsável de música','Outro']);
 function pessoa(id){ return (S.d.grupoLista||[]).filter(function(m){return m.id===id;})[0]; }
 function marcosDe(id){ return (S.d.percurso||[]).filter(function(x){return x.membroId===id;}).sort(function(a,b){ var x=a.data||'9999', y=b.data||'9999'; return x<y?-1:x>y?1:MARCOS.indexOf(a.tipo)-MARCOS.indexOf(b.tipo); }); }
 function cargosDe(id){ return (S.d.cargos||[]).filter(function(x){return x.membroId===id;}).sort(function(a,b){return a.inicio<b.inicio?1:-1;}); }
 function marcosDesde(){
-  var o={'Símbolo':2022,'Camisola pré-jamista':2025};
+  var o={'Passagem a Jovem':2015,'Símbolo':2022,'Camisola pré-jamista':2025};
   String(S.d.marcosDesde||'').split(/[;\n]/).forEach(function(p){ var m=p.split('='); if(m.length===2&&m[0].trim()) o[m[0].trim()]=Number(m[1]); });
   return o;
 }
 function marcosNaoAplicaveis(id){
   var e=marcosDe(id).filter(function(x){return x.tipo==='Entrada na JAM';})[0]; if(!e||!e.data) return [];
   var ano=Number(String(e.data).slice(0,4)), d=marcosDesde(), ms=marcosDe(id);
-  return Object.keys(d).filter(function(t){ return d[t] && ano<d[t] && !ms.some(function(x){return x.tipo===t;}); });
+  var r=Object.keys(d).filter(function(t){ return d[t] && ano<d[t] && !ms.some(function(x){return x.tipo===t;}); });
+  if(e.seccao==='jovem' && r.indexOf('Passagem a Jovem')<0 && !ms.some(function(x){return x.tipo==='Passagem a Jovem';})) r.push('Passagem a Jovem');
+  return r;
 }
 function eJAMista(id){ return marcosDe(id).some(function(x){return x.tipo==='T-shirt JAM';}); }
 function fimC(f){ return /^\d{4}$/.test(f||'')?f+'-12-31':f; }
@@ -1518,14 +1538,17 @@ VISTAS.perfil = function(){
     '<button class="btn sec mini" onclick="ir(\'editarPerfil\',{id:'+id+'})">Editar dados</button></div>';
   // percurso
   var ms=marcosDe(p.id), naoAp=marcosNaoAplicaveis(p.id);
-  h+='<div class="cartao"><h3>Percurso na JAM</h3>'+(ms.length?ms.map(function(x){
+  var eE=ms.filter(function(x){return x.tipo==='Entrada na JAM';})[0], pJ=ms.filter(function(x){return x.tipo==='Passagem a Jovem';})[0];
+  var linhaS=[]; if(eE&&eE.seccao) linhaS.push('Entrou como '+(eE.seccao==='juvenil'?'Juvenil':'Jovem')); if(pJ&&pJ.data) linhaS.push('Jovem desde '+String(pJ.data).slice(0,4));
+  h+='<div class="cartao"><h3>Percurso na JAM</h3>'+(linhaS.length?'<div class="mut peq" style="margin:-6px 0 6px">'+esc(linhaS.join(' · '))+'</div>':'')+(ms.length?ms.map(function(x){
     return '<div class="marco"><span class="pt" style="'+(x.tipo==='T-shirt JAM'?'background:var(--amarelo);box-shadow:0 0 0 4px #FFF1C7':'')+'"></span><div><b>'+esc(x.tipo)+'</b><div class="mut peq">'+esc(dataOuAno(x.data))+(x.nota?' · '+esc(x.nota):'')+'</div></div>'+
       (pode?'<button class="x" title="Editar" onclick="editaMarco(\''+x.id+'\')">✎</button><button class="x" onclick="apagaMarco(\''+x.id+'\')">✕</button>':'')+'</div>'; }).join(''):'<div class="vazio">Ainda sem registos.</div>')+
     (naoAp.length?'<div class="mut peq" style="margin-top:6px">Não se aplica (ainda não existia quando entrou): '+esc(naoAp.join(', '))+'</div>':'');
   var eM=S.edM&&ms.filter(function(x){return x.id===S.edM;})[0];
   if(pode){ var falta=MARCOS.filter(function(t){ return (eM&&eM.tipo===t) || (naoAp.indexOf(t)<0 && !ms.some(function(x){return x.tipo===t;})); });
     if(eM&&falta.indexOf(eM.tipo)<0) falta.unshift(eM.tipo);
-    if(falta.length) h+='<div id="fMarco" style="border-top:1px dashed var(--linha);margin-top:8px;padding-top:4px">'+(eM?'<div class="mut peq">A editar: '+esc(eM.tipo)+'</div>':'')+'<label>Marco</label><select id="pmT" class="campo">'+falta.map(function(t){return '<option'+(eM&&eM.tipo===t?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>'+
+    if(falta.length) h+='<div id="fMarco" style="border-top:1px dashed var(--linha);margin-top:8px;padding-top:4px">'+(eM?'<div class="mut peq">A editar: '+esc(eM.tipo)+'</div>':'')+'<label>Marco</label><select id="pmT" class="campo" onchange="var s=$(\'#pmSx\');if(s)s.style.display=this.value===\'Entrada na JAM\'?\'\':\'none\'">'+falta.map(function(t){return '<option'+(eM&&eM.tipo===t?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>'+
+      '<div id="pmSx" style="display:'+(falta[0]==='Entrada na JAM'?'':'none')+'"><label>Entrou como</label><select id="pmS" class="campo"><option value="">Não sei</option><option value="juvenil">Juvenil</option><option value="jovem">Jovem</option></select></div>'+
       '<div class="dois"><div><label>Ano</label>'+selAno('pmA')+'</div><div><label>Dia exato (opcional)</label><input id="pmD" type="date" class="campo"></div></div><label>Nota (opcional)</label><input id="pmN" class="campo">'+
       '<div class="btns"><button class="btn mini" onclick="novoMarco('+id+')">'+(eM?'Guardar alteração':'+ Adicionar ao percurso')+'</button>'+(eM?'<button class="btn sec mini" onclick="S.edM=null;render()">Cancelar</button>':'')+'</div></div>'; }
   h+='</div>';
@@ -1540,7 +1563,7 @@ VISTAS.perfil = function(){
     '<div class="dois"><div><label>Desde (ano)</label>'+selAno('pcI')+'</div><div><label>Até (vazio = atual)</label>'+selAno('pcF',true)+'</div></div>'+
     '<div class="btns"><button class="btn mini" onclick="novoCargo('+id+')">'+(eC?'Guardar alteração':'+ Adicionar cargo')+'</button>'+(eC?'<button class="btn sec mini" onclick="S.edC=null;render()">Cancelar</button>':'')+'</div></div>';
   if(eM||eC) S.aposRender0=function(){
-    if(eM){ var y=String(eM.data||'').slice(0,4); $('#pmA').value=y; if(/^\d{4}-\d{2}-\d{2}$/.test(eM.data)) $('#pmD').value=eM.data; $('#pmN').value=eM.nota||''; $('#fMarco').scrollIntoView({block:'center'}); }
+    if(eM){ var y=String(eM.data||'').slice(0,4); $('#pmA').value=y; if($('#pmS')){ $('#pmS').value=eM.seccao||''; $('#pmSx').style.display=eM.tipo==='Entrada na JAM'?'':'none'; } if(/^\d{4}-\d{2}-\d{2}$/.test(eM.data)) $('#pmD').value=eM.data; $('#pmN').value=eM.nota||''; $('#fMarco').scrollIntoView({block:'center'}); }
     if(eC){ $('#pcI').value=String(eC.inicio||'').slice(0,4); $('#pcF').value=String(eC.fim||'').slice(0,4); $('#fCargo').scrollIntoView({block:'center'}); }
   };
   h+='</div>';
@@ -1654,7 +1677,7 @@ function editaMarco(mid){ S.edM=mid; S.edC=null; render(); }
 function editaCargo(cid){ S.edC=cid; S.edM=null; render(); }
 function novoMarco(id){
   var dia=$('#pmD').value, ano=$('#pmA').value;
-  var o={membroId:id,tipo:$('#pmT').value.trim(),data:dia||ano||'',nota:$('#pmN').value.trim()};
+  var o={membroId:id,tipo:$('#pmT').value.trim(),data:dia||ano||'',nota:$('#pmN').value.trim()}; o.seccao=o.tipo==='Entrada na JAM'&&$('#pmS')?$('#pmS').value:'';
   if(!o.tipo) return toast('Falta o marco.');
   if(S.edM){ var em=S.edM; o.id=em; S.edM=null;
     return gravar('guardarMarco',[S.tk,o],function(){ var x=S.d.percurso.filter(function(z){return z.id===em;})[0]; if(x) Object.assign(x,o); },function(){ toast('Alterado'); }); }

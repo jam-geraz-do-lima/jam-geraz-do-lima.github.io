@@ -1332,6 +1332,11 @@ ABAS.mais=function(){
   h+='</div><div class="cartao"><h3 style="margin:0 0 4px">Ficheiros de acordes</h3><p class="mut peq">Procura na pasta de acordes os ficheiros das músicas que ainda não têm ficheiro e liga-os.</p>'+
     '<div class="btns"><button class="btn azul" id="bAc" onclick="ligaAcordes()">Atualizar acordes</button><button class="btn sec" onclick="recarrega()">Atualizar com a folha</button><button class="btn sec" onclick="verNomes()">Uniformizar nomes</button></div><div id="nomesBox"></div>'+
     (S.resAc?'<p class="peq" style="margin:8px 0 0"><b>'+esc(S.resAc)+'</b></p>':'')+'</div>';
+  var semW=(S.d.musicas||[]).filter(function(m){return m.temTexto&&!m.ficheiro&&!m.apagado;}).length;
+  h+='<div class="cartao"><h3 style="margin:0 0 4px">Word das músicas</h3><p class="mut peq">Ao guardar uma letra, a app cria o Word com o formato de sempre. Os Word do Rafael não são alterados.</p>'+
+    '<p class="peq" style="margin:6px 0 0">'+(semW?semW+' música'+(semW>1?'s':'')+' com letra e sem Word.':'Todas as músicas com letra já têm Word.')+'</p>'+
+    (semW?'<div class="btns"><button class="btn azul" id="bWord" onclick="criaWords()">Criar Word de todas</button></div>':'')+
+    (S.resW?'<p class="peq" style="margin:8px 0 0"><b>'+esc(S.resW)+'</b></p>':'')+'</div>';
   return h;
 };
 function guardaCat(){ var t=$('#catTxt').value.split('\n').map(function(x){return x.trim();}).filter(String).join('\n'); S.maisEd=''; gravar('guardarCategorias',[S.tk,t],function(){S.d.categorias=t;},function(){toast('Categorias guardadas');}); }
@@ -1350,6 +1355,13 @@ function ligaAcordes(){
   }).then(function(){ render(); }).catch(function(e){ S.resAc=''; render(); erro(e); });
 }
 
+function criaWords(){
+  var b=$('#bWord'); if(b){ b.disabled=true; b.textContent='A criar… (pode demorar 2 min)'; }
+  call('criarWordTodas',S.tk).then(function(r){
+    S.resW=r.feitas+' Word criado'+(r.feitas!==1?'s':'')+'.'+(r.faltam?' Faltam '+r.faltam+': carrega outra vez.':'');
+    return carregar(true);
+  }).then(function(){ render(); }).catch(function(e){ S.resW=''; render(); erro(e); });
+}
 /* ---------- v9: Grupo e perfis ---------- */
 var MARCOS=['Entrada na JAM','Símbolo','Camisola pré-jamista','T-shirt JAM','Polo JAM','Placa JAM - 15 anos','Placa JAM - 25 anos'];
 var DIRECAO=['Presidente','Vice-Presidente','1.º Dinamizador','2.º Dinamizador','1.º Dinamizador Juvenil','2.º Dinamizador Juvenil','1.º Secretário','2.º Secretário','Tesoureiro'];

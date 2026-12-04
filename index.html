@@ -723,6 +723,13 @@ VISTAS.musica = function(){
   h+='<div class="cartao"><div class="linha entre"><h3 style="margin:0"> Letra e acordes</h3><div class="linha"><button class="btn sec mini" onclick="tamanho(-1)">A−</button><button class="btn sec mini" onclick="tamanho(1)">A+</button></div></div>'+
      '<div id="letra" style="margin-top:12px">'+(m.temTexto?(tx!=null?'<div class="letra" style="--fs:'+S.fs+'px">'+formataLetra(tx)+'</div>':'<div class="mut">A carregar…</div>'):semLetra(m))+'</div></div>';
   h+=barraEnsaio();
+  if(!m.temTexto && m.fotoLetra) S.aposRender=function(){
+    var pede=S.p.id;
+    call('fotoDaLetra',S.tk,pede).then(function(l){
+      var c=$('#fotoL'); if(!c||S.v!=='musica'||S.p.id!==pede) return;
+      c.innerHTML=l&&l.length?l.map(function(b){ return '<img src="data:image/jpeg;base64,'+b+'" alt="Foto da letra" style="display:block;max-width:100%;height:auto;margin:8px auto 0;border-radius:12px">'; }).join(''):'<div class="mut peq">Não foi possível abrir a foto.</div>';
+    }).catch(erro);
+  };
   if(m.temTexto && tx==null) S.aposRender=function(){
     var pede=S.p.id;
     (S.cacheTexto&&S.cacheTexto[pede]!=null?Promise.resolve(S.cacheTexto[pede]):call('textoMusica',S.tk,pede)).then(function(t){
@@ -735,6 +742,7 @@ VISTAS.musica = function(){
 function semLetra(m){
   var h='<div class="vazio">Ainda sem letra na app.'+(m.linkLetra?'<div style="margin-top:10px"><a class="btn" style="text-decoration:none" href="'+esc(m.linkLetra)+'" target="_blank">Ver letra e acordes</a></div>':'');
   h+='</div>';
+  if(m.fotoLetra) h+='<div id="fotoL" style="margin-top:12px;text-align:center"><div class="mut peq">A carregar a foto da letra…</div></div>';
   if(ED()) h+='<div class="btns" style="justify-content:center"><button class="btn" onclick="fotoLetra(\''+m.id+'\')">Ler a letra de uma foto</button>'+
     '<button class="btn sec" onclick="ir(\'editarMusica\',{id:\''+m.id+'\'})">Escrever a letra</button></div>';
   return h;
@@ -1295,7 +1303,7 @@ function esvazia(){
 }
 ABAS.falta=function(){
   var l=S.d.musicas.filter(function(m){return !m.temTexto;}).sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt'); });
-  var h='<div class="cartao"><p class="mut peq" style="margin:0 0 6px">Músicas sem letra na app, por ordem alfabética. Abre uma e carrega em "Tirar foto da letra" ou "Escrever a letra".</p>'+
+  var h='<div class="cartao"><p class="mut peq" style="margin:0 0 6px">Músicas sem letra na app, por ordem alfabética. Abre uma e carrega em "Ler a letra de uma foto" ou "Escrever a letra".</p>'+
     '<div class="btns" style="margin:0"><button class="btn sec mini" onclick="recarrega()">Atualizar com a folha</button></div></div>';
   if(!l.length) return h+'<div class="cartao vazio">Todas as músicas têm letra</div>';
   return h+'<div class="cartao">'+l.map(function(m){ return '<div class="lixo-l" style="cursor:pointer" onclick="ir(\'musica\',{id:\''+m.id+'\'})"><div style="flex:1"><b>'+esc(m.nome)+'</b><div class="mut peq">'+esc(m.momentos.join(' · ')||'Sem momento')+' · cantada '+(m.vezes||0)+'×</div></div>'+

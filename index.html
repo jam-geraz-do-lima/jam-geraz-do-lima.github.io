@@ -322,6 +322,7 @@ function arrancar(){
 function aplicaDados(d){
   S.d = d;
   (d.percurso||[]).forEach(function(x){ if(x.tipo==='Entrada no JAM') x.tipo='Entrada na JAM'; });
+  try{ marcaHomonimos(d); }catch(e){}
   if(!S.ano) S.ano = String(d.hoje||'').slice(0,4);
   var dl=$('#dlMusicas'); dl.innerHTML=d.musicas.map(function(m){return '<option value="'+esc(m.nome)+'">';}).join('');
 }
@@ -330,6 +331,7 @@ function carregar(silencioso){
   return call('carregar', tk0).then(function(d){
     if(S.tk!==tk0) return;
     if(d.erro) return sairLocal();
+    if(d.bloqueado){ S.d=null; guarda('jam_d',null); guarda('jam_l',null); return ecraBloqueado(d.nome); }
     if(d.pendente){ S.d=null; guarda('jam_d',null); return ecraPendente(d.nome, d.pais); }
     if(d.paisErro) return ecraPaisErro(d);
     var mudou = !S.d || S.d.versao!==d.versao || S.d.hoje!==d.hoje || S.d.admin!==d.admin;
@@ -416,6 +418,15 @@ function ecraPaisErro(d){
   S.d=null; guarda('jam_d',null); $('#nav').innerHTML='';
   $('#app').innerHTML='<div class="pag" style="padding:0">'+entTopo('Acesso de pais')+'<div class="ent-corpo"><div class="cartao" style="text-align:center">'+
    '<p class="mut">'+esc(d.paisErro)+'</p><button class="btn larga" onclick="carregar()">Verificar outra vez</button>'+
+   '<button class="btn sec larga" style="margin-top:10px" onclick="sairTudo()">Sair</button></div></div></div>';
+}
+/* v26: por agora a app e so para a direcao */
+function ecraBloqueado(nome){
+  $('#nav').innerHTML='';
+  $('#app').innerHTML='<div class="pag" style="padding:0">'+entTopo('Em preparação')+'<div class="ent-corpo"><div class="cartao" style="text-align:center">'+
+   '<h3 style="justify-content:center">Olá, '+esc(String(nome||'').split(' ')[0])+'!</h3>'+
+   '<p class="mut">A app da JAM ainda está a ser preparada pela direção. Assim que abrir para todos, avisamos no grupo.</p>'+
+   '<button class="btn larga" onclick="carregar()">Verificar outra vez</button>'+
    '<button class="btn sec larga" style="margin-top:10px" onclick="sairTudo()">Sair</button></div></div></div>';
 }
 function ecraPendente(nome, pais){
@@ -1103,7 +1114,18 @@ function gravaMissa(){
 /* ---------- Atividades (v12: categorias, responsáveis, tarefas) ---------- */
 var CATS0=['Missa','Natal','Páscoa','Convívio','Formação','Retiro','Peregrinação','Angariação','Voluntariado','Reunião','Outra'];
 function categorias(){ var c=String(S.d.categorias||'').split(/\n|;/).map(function(x){return x.trim();}).filter(String); return c.length?c:CATS0; }
-function nomeDe(id){ var p=pessoa(id); return p?p.nome:''; }
+function nomeDe(id){ var p=pessoa(id); return p?nomeV(p):''; }
+/* v26: nomes repetidos (ex.: duas Maria Barros) levam uma marca para se distinguirem */
+function nomeV(p){ return p.nome+(p.dif?' ('+p.dif+')':''); }
+function marcaHomonimos(d){
+  var L=d.grupoLista||[], g={};
+  L.forEach(function(p){ var k=norm(p.nome); (g[k]=g[k]||[]).push(p); });
+  Object.keys(g).forEach(function(k){ var ps=g[k]; if(ps.length<2) return;
+    var secs={}; ps.forEach(function(p){ secs[p.seccao||'']=(secs[p.seccao||'']||0)+1; });
+    ps.forEach(function(p){ var c=(d.cargos||[]).filter(function(x){ return x.membroId===p.id&&DIRECAO.indexOf(x.cargo)>=0&&(!x.fim||String(x.fim).slice(0,4)>=String(d.hoje).slice(0,4)); })[0];
+      p.dif = (p.seccao&&secs[p.seccao]===1) ? SECC[p.seccao] : c ? c.cargo : (p.papel==='direcao'||p.papel==='admin') ? 'Direção' : 'n.º '+String(p.id).replace(/\D/g,'').replace(/^0+/,''); });
+  });
+}
 function primeiroNome(id){ return nomeDe(id).split(' ')[0]; }
 function respTexto(a){ var l=(a.responsaveis||[]).map(nomeDe).filter(String); return l.length?l.join(', '):(a.responsavel||''); }
 function minhasTarefas(){
@@ -1146,11 +1168,13 @@ function verPresencas(){
   f.innerHTML='<div class="caixa"><div class="topo"><b>'+(PAIS()?esc(filhoN())+' vai a estas atividades?':'Vais a estas atividades?')+'</b><div class="mut peq">Responde a todas para continuar.</div></div><div class="lista">'+l.map(function(a){ var r=resposta(a.id), ab=S.nsAberto===a.id;
     return '<div class="cartao" style="margin:8px 0"><b>'+esc(a.titulo)+'</b><div class="mut peq">'+esc(dataBonita(a.inicio,true))+(a.hora?' · '+esc(horaTxt(a)):'')+(a.local?' · '+esc(a.local):'')+(r==='talvez'?' · ainda não sabias: '+esc(motivo(a.id)):'')+'</div>'+
       '<div class="btns"><button class="btn mini" onclick="respondePres(\''+a.id+'\',\'sim\',true)">Sim</button><button class="btn mini sec" onclick="respondePres(\''+a.id+'\',\'nao\',true)">Não</button><button class="btn mini sec" onclick="S.nsAberto=\''+a.id+'\';verPresencas()">Ainda não sei</button></div>'+
-      (ab?'<textarea id="mot" class="campo" style="margin-top:8px" placeholder="Porque ainda não sabes? (obrigatório)">'+esc(motivo(a.id))+'</textarea><div class="btns"><button class="btn mini" onclick="enviaNS(\''+a.id+'\',true)">Enviar</button></div>':'')+'</div>'; }).join('')+
+      (ab?'<textarea id="mot" class="campo" style="margin-top:8px" placeholder="Porque ainda não sabes? Ex.: tenho exame nesse dia">'+esc(motivo(a.id))+'</textarea><div class="btns"><button class="btn mini" onclick="enviaNS(\''+a.id+'\',true)">Enviar</button></div>':'')+'</div>'; }).join('')+
     '</div></div>';
   document.body.appendChild(f);
 }
-function enviaNS(aid,naFolha){ var e=$('#mot'), t=e?e.value.trim():''; if(!t) return toast('Escreve porque ainda não sabes.'); S.nsAberto=''; respondePres(aid,'talvez',naFolha,t); }
+var VAGOS=['nao sei','sei la','talvez','acho que sim','acho que nao','acho que vou','acho que nao vou','ainda nao sei','depende','logo se ve','logo vejo','se calhar','nao tenho a certeza','nao sei ainda','ns','n sei','nsei','vou ver','a ver','ver','sim','nao','ok','talvez sim','talvez nao','possivelmente','provavelmente','nao sei se vou','nao sei se posso','duvida','em duvida'];
+function motivoVago(t){ var n=norm(t).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); return n.replace(/ /g,'').length<4 || VAGOS.indexOf(n)>=0; }
+function enviaNS(aid,naFolha){ var e=$('#mot'), t=e?e.value.trim():''; if(!t) return toast('Escreve porque ainda não sabes.'); if(motivoVago(t)) return toast('Escreve o motivo verdadeiro (ex.: tenho exame nesse dia).'); S.nsAberto=''; respondePres(aid,'talvez',naFolha,t); }
 function respondePres(aid,r,naFolha,nota){
   S.d.respostas=S.d.respostas||[]; var x=S.d.respostas.filter(function(o){return o.a===aid&&o.m===S.d.eu.id;})[0];
   if(x){ x.r=r; x.n=nota||''; } else S.d.respostas.push({a:aid,m:S.d.eu.id,r:r,n:nota||''});
@@ -1163,7 +1187,7 @@ function presencas(a){
   (S.d.respostas||[]).forEach(function(r){ if(r.a===a.id&&R2[r.r]) R2[r.r].push((nomeDe(r.m)||'?')+(r.r==='talvez'&&ver&&r.n?' ('+r.n+')':'')+(r.pn?' · respondeu '+r.pn:'')); });
   var meu=resposta(a.id), fut=(a.fim||a.inicio)>=S.d.hoje;
   return '<div class="cartao"><h3>Presenças</h3>'+(fut?'<div class="mut peq" style="margin:-6px 0 6px">'+(PAIS()?esc(filhoN())+' vai?':'Vais?')+'</div><div class="btns" style="margin-top:0"><button class="btn mini '+(meu==='sim'?'':'sec')+'" onclick="respondePres(\''+a.id+'\',\'sim\')">Sim</button><button class="btn mini '+(meu==='nao'?'':'sec')+'" onclick="respondePres(\''+a.id+'\',\'nao\')">Não</button><button class="btn mini '+(meu==='talvez'?'':'sec')+'" onclick="S.nsAberto=\''+a.id+'\';render()">Ainda não sei</button></div>'+
-    (S.nsAberto===a.id?'<textarea id="mot" class="campo" style="margin-top:8px" placeholder="Porque ainda não sabes? (obrigatório)">'+esc(motivo(a.id))+'</textarea><div class="btns"><button class="btn mini" onclick="enviaNS(\''+a.id+'\')">Enviar</button></div>':''):'')+
+    (S.nsAberto===a.id?'<textarea id="mot" class="campo" style="margin-top:8px" placeholder="Porque ainda não sabes? Ex.: tenho exame nesse dia">'+esc(motivo(a.id))+'</textarea><div class="btns"><button class="btn mini" onclick="enviaNS(\''+a.id+'\')">Enviar</button></div>':''):'')+
     ['sim','nao','talvez'].map(function(k){ return '<div style="margin-top:10px"><b>'+RESP[k]+' ('+R2[k].length+')</b><div class="mut peq">'+(R2[k].length?esc(R2[k].sort().join(', ')):'—')+'</div></div>'; }).join('')+'</div>';
 }
 function itemAtividade(a){
@@ -1212,7 +1236,7 @@ VISTAS.atividade = function(){
   if(sond(a)) h+=presencas(a);
   if(a.presentes && a.inicio && a.inicio<=S.d.hoje && a.estado!=='cancelada') h+=quemFoi(a);
   if(PAIS()) return h+'</div>';
-  h+='<div class="cartao"><h3>Responsáveis</h3>'+(rs.length?'<div class="pessoas">'+rs.map(function(id){ var p=pessoa(id); return p?'<span class="linha" style="gap:6px;background:#F4F6FB;border-radius:999px;padding:3px 10px 3px 3px">'+avatar(p).replace('class="av"','class="av" style="width:28px;height:28px;font-size:11px"')+'<span class="peq" style="font-weight:600">'+esc(p.nome)+'</span></span>':''; }).join('')+'</div>'
+  h+='<div class="cartao"><h3>Responsáveis</h3>'+(rs.length?'<div class="pessoas">'+rs.map(function(id){ var p=pessoa(id); return p?'<span class="linha" style="gap:6px;background:#F4F6FB;border-radius:999px;padding:3px 10px 3px 3px">'+avatar(p).replace('class="av"','class="av" style="width:28px;height:28px;font-size:11px"')+'<span class="peq" style="font-weight:600">'+esc(nomeV(p))+'</span></span>':''; }).join('')+'</div>'
     :(a.responsavel?'<b>'+esc(a.responsavel)+'</b>':'<div class="vazio" style="padding:8px">Ainda sem responsáveis.</div>'))+'</div>';
   var ts=a.tarefas||[];
   h+='<div class="cartao"><h3>Tarefas</h3>'+(ts.length?ts.map(function(t,i){ var pode=S.d.admin||t.m===S.d.eu.id;
@@ -1227,7 +1251,7 @@ function quemFoi(a){
   var ja=a.presentes.length>0, sel=ja?a.presentes:(S.d.respostas||[]).filter(function(r){return r.a===a.id&&r.r==='sim';}).map(function(r){return r.m;});
   var G=(S.d.grupoLista||[]).filter(function(p){return paraQuem(a,p);}).sort(function(x,y){return x.nome.localeCompare(y.nome,'pt');});
   return '<div class="cartao"><h3>Quem foi · '+(ja?a.presentes.length:'por confirmar')+'</h3><div class="mut peq" style="margin:-6px 0 8px">'+(ja?'Presenças confirmadas. Podes corrigir.':'Já vem marcado quem disse Sim. Confirma e guarda.')+'</div>'+
-    '<details'+(ja?'':' open')+'><summary class="peq" style="cursor:pointer;margin-bottom:6px">Ver lista ('+G.length+')</summary>'+G.map(function(p){ return '<label class="tarefa" style="cursor:pointer"><input type="checkbox" class="pres" value="'+p.id+'" '+(sel.indexOf(p.id)>=0?'checked':'')+'><div style="flex:1">'+esc(p.nome)+'</div></label>'; }).join('')+
+    '<details'+(ja?'':' open')+'><summary class="peq" style="cursor:pointer;margin-bottom:6px">Ver lista ('+G.length+')</summary>'+G.map(function(p){ return '<label class="tarefa" style="cursor:pointer"><input type="checkbox" class="pres" value="'+p.id+'" '+(sel.indexOf(p.id)>=0?'checked':'')+'><div style="flex:1">'+esc(nomeV(p))+'</div></label>'; }).join('')+
     '<div class="btns"><button class="btn mini" onclick="gravaPresentes(\''+a.id+'\')">Guardar presenças</button></div></details></div>';
 }
 function gravaPresentes(id){
@@ -1261,10 +1285,10 @@ VISTAS.editarAtividade = function(){
     (S.d.admin?'<label>Orçamento (€), só admins</label><input id="aO" class="campo" inputmode="decimal" value="'+esc(a.orcamento||'')+'" onchange="S.rasA.orcamento=this.value">':'')+
     '<label>Notas</label><textarea id="aN" class="campo" onchange="S.rasA.notas=this.value">'+esc(a.notas)+'</textarea></div>';
   h+='<div class="cartao"><h3>Responsáveis</h3><p class="mut peq" style="margin:-6px 0 8px">Toca nos membros que preparam esta atividade.</p><div class="chips" style="flex-wrap:wrap">'+G.map(function(p){ var on=a.responsaveis.indexOf(p.id)>=0;
-    return '<button type="button" class="chip'+(on?' on':'')+'" style="'+(on?'background:var(--coral)':'')+'" onclick="alternaResp(\''+p.id+'\')">'+esc(p.nome)+'</button>'; }).join('')+'</div></div>';
+    return '<button type="button" class="chip'+(on?' on':'')+'" style="'+(on?'background:var(--coral)':'')+'" onclick="alternaResp(\''+p.id+'\')">'+esc(nomeV(p))+'</button>'; }).join('')+'</div></div>';
   h+='<div class="cartao"><h3>Tarefas</h3>'+a.tarefas.map(function(t,i){
     return '<div style="border-bottom:1px solid var(--linha);padding:8px 0"><input class="campo" placeholder="O que é preciso fazer" value="'+esc(t.t)+'" onchange="S.rasA.tarefas['+i+'].t=this.value">'+
-      '<div class="linha" style="margin-top:6px"><select class="campo" style="flex:1" onchange="S.rasA.tarefas['+i+'].m=this.value"><option value="">Responsável…</option>'+G.map(function(p){return '<option value="'+p.id+'" '+(t.m===p.id?'selected':'')+'>'+esc(p.nome)+'</option>';}).join('')+'</select>'+
+      '<div class="linha" style="margin-top:6px"><select class="campo" style="flex:1" onchange="S.rasA.tarefas['+i+'].m=this.value"><option value="">Responsável…</option>'+G.map(function(p){return '<option value="'+p.id+'" '+(t.m===p.id?'selected':'')+'>'+esc(nomeV(p))+'</option>';}).join('')+'</select>'+
       '<button class="btn perigo mini" onclick="S.rasA.tarefas.splice('+i+',1);render()">✕</button></div></div>'; }).join('')+
     '<div class="btns"><button class="btn sec mini" onclick="S.rasA.tarefas.push({t:\'\',m:\'\',f:0});render()">+ Tarefa</button></div></div>';
   h+='<div class="btns" style="margin-bottom:20px"><button class="btn" onclick="gravaAtividade()">Guardar</button></div></div>';
@@ -1430,7 +1454,10 @@ function recarrega(){ toast('A ler a folha…'); call('recarregarFolha',S.tk).th
 ABAS.mais=function(){
   var ed=S.maisEd||'';
   var est=S.d.estatutos||'', his=S.d.historia||'';
-  var h='<div class="cartao"><div class="linha entre"><h3 style="margin:0">A nossa história</h3>'+(ed!=='his'?'<button class="btn sec mini" onclick="S.maisEd=\'his\';render()">Editar</button>':'')+'</div>';
+  var so=S.d.soDirecao!==false;
+  var h='<div class="cartao"><h3>Quem usa a app</h3><p class="mut peq" style="margin:4px 0 8px">'+(so?'Agora: <b>só a direção e os admins</b>. Os outros membros e os pais veem "Em preparação".':'Agora: <b>todos os membros aprovados</b> (e os pais).')+'</p>'+
+    '<button class="btn '+(so?'':'sec ')+'mini" onclick="mudaSoDirecao('+(so?'false':'true')+')">'+(so?'Abrir a app a todos':'Voltar a só a direção')+'</button></div>';
+  h+='<div class="cartao"><div class="linha entre"><h3 style="margin:0">A nossa história</h3>'+(ed!=='his'?'<button class="btn sec mini" onclick="S.maisEd=\'his\';render()">Editar</button>':'')+'</div>';
   if(ed==='his') h+='<p class="mut peq">Texto da história da JAM (fundada a 13 de maio de 2004). Todos os membros veem no Grupo.</p><textarea id="hisTxt" class="campo" style="min-height:200px">'+esc(his)+'</textarea>'+
     '<div class="btns"><button class="btn" onclick="guardaHis()">Guardar</button><button class="btn sec" onclick="S.maisEd=\'\';render()">Cancelar</button></div>';
   else h+=his?'<p style="white-space:pre-wrap;max-height:160px;overflow:hidden;margin:10px 0 0">'+esc(his)+'</p>':'<p class="mut" style="margin:10px 0 0">Ainda sem texto.</p>';
@@ -1463,6 +1490,7 @@ ABAS.mais=function(){
 };
 function guardaCat(){ var t=$('#catTxt').value.split('\n').map(function(x){return x.trim();}).filter(String).join('\n'); S.maisEd=''; gravar('guardarCategorias',[S.tk,t],function(){S.d.categorias=t;},function(){toast('Categorias guardadas');}); }
 function guardaQuiz(){ var t=$('#quizTxt').value.split('\n').map(function(x){return x.trim();}).filter(String).join('\n'); S.maisEd=''; gravar('guardarQuiz',[S.tk,t],function(){S.d.quizCfg=t;},function(){toast('Perguntas guardadas');}); }
+function mudaSoDirecao(on){ toast(on?'Fechar a app só à direção?':'Abrir a app a todos os membros?','Sim',function(){ gravar('guardarSoDirecao',[S.tk,on],function(){ S.d.soDirecao=on; },function(){ toast(on?'App só para a direção':'App aberta a todos'); }); }); }
 function guardaHis(){ var t=$('#hisTxt').value; S.maisEd=''; gravar('guardarHistoria',[S.tk,t],function(){S.d.historia=t;},function(){toast('História guardada');}); }
 function guardaEst(){ var t=$('#estTxt').value; S.maisEd=''; gravar('guardarEstatutos',[S.tk,t],function(){S.d.estatutos=t;},function(){toast('Estatutos guardados');}); }
 function guardaMom(){
@@ -1559,7 +1587,7 @@ VISTAS.grupo = function(){
     return true; });
   h+=l.length?l.map(function(p){ var c=cargoAtual(p.id), t=p.telefone?'<a class="tel" href="tel:'+esc(p.telefone)+'" onclick="event.stopPropagation()">'+esc(fmtTel(p.telefone))+'</a>':'';
     var sub=[t].concat(c.length?[esc(c.join(' · '))]:[]).filter(String).join(' · ');
-    return '<div class="item gm" data-n="'+esc(norm(p.nome+' '+(p.telefone||'')))+'" onclick="ir(\'perfil\',{id:\''+p.id+'\'})">'+avatar(p)+'<div class="meio"><div class="nome">'+esc(p.nome)+'</div>'+(p.seccao?'<div class="mut peq">'+SECC[p.seccao]+'</div>':'')+'</div><span>›</span></div>'; }).join('')+'<div class="vazio" id="gVazio" style="display:none">Ninguém com esse nome.</div>'
+    return '<div class="item gm" data-n="'+esc(norm(p.nome+' '+(p.telefone||'')))+'" onclick="ir(\'perfil\',{id:\''+p.id+'\'})">'+avatar(p)+'<div class="meio"><div class="nome">'+esc(nomeV(p))+'</div>'+(p.seccao?'<div class="mut peq">'+SECC[p.seccao]+'</div>':'')+'</div><span>›</span></div>'; }).join('')+'<div class="vazio" id="gVazio" style="display:none">Ninguém com esse nome.</div>'
     :'<div class="vazio">Ninguém neste filtro.</div>';
   if(S.gq) S.aposRender0=filtraGrupo;
   return h+'</div>';
@@ -1572,7 +1600,7 @@ VISTAS.perfil = function(){
   var h='<div class="hero perfil"><div class="marca"><img class="logo" src="'+LOGO+'" alt="">JAM · Geraz do Lima<button class="sair" onclick="sairTudo()">Sair</button></div>'+
     '<div style="text-align:left"><button class="voltar" onclick="atras(function(){ir(\'grupo\')})">← Voltar</button></div>'+
     '<div id="fotoG">'+(p.fotoMini?'<img class="fotoG" src="data:image/jpeg;base64,'+p.fotoMini+'" alt="">':'<div class="fotoG">'+esc(iniciais(p.nome))+'</div>')+'</div>'+
-    '<h1>'+esc(p.nome)+'</h1><div style="margin-top:8px">'+tagNivel(p.id)+(c.length?' <span class="sub" style="display:inline">· '+esc(c.join(' · '))+'</span>':'')+'</div></div>';
+    '<h1>'+esc(nomeV(p))+'</h1><div style="margin-top:8px">'+tagNivel(p.id)+(c.length?' <span class="sub" style="display:inline">· '+esc(c.join(' · '))+'</span>':'')+'</div></div>';
   h+='<div class="pag"><div class="grelha" style="grid-template-columns:repeat('+(ida!=null?3:2)+',1fr)">'+
     '<div class="num"><span class="mut peq">Na JAM</span><b>'+fmtAnos(anosJAM(p.id))+'</b></div>'+
     '<div class="num"><span class="mut peq">Na direção</span><b>'+(anosDirecao(p.id)?fmtAnos(anosDirecao(p.id)):'—')+'</b></div>'+
@@ -1598,12 +1626,13 @@ VISTAS.perfil = function(){
   h+='</div>';
   // cargos
   var cs=cargosDe(p.id);
-  h+='<div class="cartao"><h3>Cargos e responsabilidades</h3>'+(cs.length?cs.map(function(x){
+  var juvC=p.seccao==='juvenil'; /* v26: os juvenis nao entram na direcao */
+  h+='<div class="cartao"'+(juvC&&!cs.length?' style="display:none"':'')+'><h3>Cargos e responsabilidades</h3>'+(cs.length?cs.map(function(x){
     var at=!x.fim||fimC(x.fim)>=S.d.hoje;
     return '<div class="marco"><span class="pt" style="'+(at?'background:var(--verde);box-shadow:0 0 0 4px #E3F5F2':'background:#B8C3D6;box-shadow:none')+'"></span><div><b>'+esc(x.cargo)+'</b><div class="mut peq">'+esc(x.inicio?x.inicio.slice(0,4):'?')+' – '+(x.fim?esc(x.fim.slice(0,4)):'hoje')+'</div></div>'+
       (pode?'<button class="x" title="Editar" onclick="editaCargo(\''+x.id+'\')">✎</button><button class="x" onclick="apagaCargo(\''+x.id+'\')">✕</button>':'')+'</div>'; }).join(''):'<div class="vazio">Sem cargos registados.</div>');
   var eC=S.edC&&cs.filter(function(x){return x.id===S.edC;})[0];
-  if(pode) h+='<div id="fCargo" style="border-top:1px dashed var(--linha);margin-top:8px;padding-top:4px">'+(eC?'<div class="mut peq">A editar: '+esc(eC.cargo)+'</div>':'')+'<label>Cargo</label><select id="pcC" class="campo">'+CARGOS.concat(eC&&CARGOS.indexOf(eC.cargo)<0?[eC.cargo]:[]).map(function(t){return '<option'+(eC&&eC.cargo===t?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>'+
+  if(pode&&!juvC) h+='<div id="fCargo" style="border-top:1px dashed var(--linha);margin-top:8px;padding-top:4px">'+(S.d.admin?'':'<div class="mut peq">Os cargos atuais da direção são atribuídos pelos admins. Aqui só pões cargos que já terminaram.</div>')+(eC?'<div class="mut peq">A editar: '+esc(eC.cargo)+'</div>':'')+'<label>Cargo</label><select id="pcC" class="campo">'+CARGOS.concat(eC&&CARGOS.indexOf(eC.cargo)<0?[eC.cargo]:[]).map(function(t){return '<option'+(eC&&eC.cargo===t?' selected':'')+'>'+esc(t)+'</option>';}).join('')+'</select>'+
     '<div class="dois"><div><label>Desde (ano)</label>'+selAno('pcI')+'</div><div><label>Até (vazio = atual)</label>'+selAno('pcF',true)+'</div></div>'+
     '<div class="btns"><button class="btn mini" onclick="novoCargo('+id+')">'+(eC?'Guardar alteração':'+ Adicionar cargo')+'</button>'+(eC?'<button class="btn sec mini" onclick="S.edC=null;render()">Cancelar</button>':'')+'</div></div>';
   if(eM||eC) S.aposRender0=function(){

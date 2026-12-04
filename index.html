@@ -445,7 +445,7 @@ function renderNav(){
   if(ED()) tabs.push(['missas','','Missas']);
   tabs.push(['atividades','','Atividades'],['grupo','','Grupo']);
   if(S.d.admin) tabs.push(['admin','','Admin']);
-  var base = {musica:'musicas',editarMusica:'musicas',missa:'missas',editarMissa:'missas',atividade:'atividades',editarAtividade:'atividades',perfil:'grupo',editarPerfil:'grupo'}[S.v] || S.v;
+  var base = {musica:'musicas',editarMusica:'musicas',missa:'missas',editarMissa:'missas',atividade:'atividades',editarAtividade:'atividades',perfil:'grupo',editarPerfil:'grupo',quiz:'inicio'}[S.v] || S.v;
   $('#nav').innerHTML='<div class="barra'+(tabs.length>5?' seis':'')+'">'+tabs.map(function(t){
     return '<button class="'+(base===t[0]?'on':'')+'" onclick="ir(\''+t[0]+'\')"><i>'+t[1]+'</i>'+t[2]+
       (t[0]==='admin'&&pend?'<span class="badge">'+pend+'</span>':'')+'</button>';
@@ -550,8 +550,55 @@ VISTAS.inicio = function(){
   var prox = d.atividades.filter(function(a){return a.inicio && (a.fim||a.inicio)>=d.hoje && !a.destaque && !(pe&&pe.tipo==='atividade'&&pe.a.id===a.id);}).sort(function(a,b){return a.inicio<b.inicio?-1:1;}).slice(0,4);
   h+='<div class="cartao"><h3>Próximas atividades</h3><div class="mut peq" style="margin:-4px 0 6px">Destaque de '+MESES_L[hm0-1]+': '+esc(principal(hm0))+'</div>'+(prox.length?prox.map(itemAtividade).join(''):'<div class="vazio">Sem mais atividades marcadas.</div>')+'</div>';
   if(resLonge.length) h+='<div class="cartao"><h3>Reserva já a data</h3>'+resLonge.map(linhaReserva).join('')+'</div>';
+  h+='<div class="cartao toca" style="cursor:pointer" onclick="ir(\'quiz\')"><div class="linha entre"><div><b>Quiz JAM</b><div class="mut peq">10 perguntas sobre a JAM, os membros e as músicas. Sobe no ranking do mês!</div></div><span>›</span></div></div>';
   h+='<div class="grelha"><button class="cartao" style="margin:0;border:0;cursor:pointer;text-align:left" onclick="ir(\'musicas\')"><div style="font-size:28px"></div><b>Cancioneiro</b><div class="mut peq">Letras e acordes</div></button>'+
      '<button class="cartao" style="margin:0;border:0;cursor:pointer;text-align:left" onclick="ir(\'missas\')"><div style="font-size:28px"></div><b>Missas</b><div class="mut peq">Planos e histórico</div></button></div>';
+  return h+'</div>';
+};
+/* ---------- v24: Quiz ---------- */
+function rankHtml(R){
+  if(!R) return '<div class="cartao"><h3>Ranking</h3><div class="vazio">A carregar…</div></div>';
+  var m=+String(R.mes).slice(5,7), h='<div class="cartao"><h3>Ranking de '+MESES_L[m-1]+'</h3>';
+  if(!R.top.length) return h+'<div class="vazio">Ainda ninguém jogou este mês. Sê o primeiro!</div></div>';
+  h+=R.top.map(function(x){ return '<div class="linha entre" style="padding:7px 4px;border-bottom:1px solid var(--linha);'+(x.eu?'background:#FFF6D6;border-radius:8px':'')+'"><span><b style="display:inline-block;min-width:26px">'+x.pos+'.</b>'+esc(x.n)+(x.eu?' (tu)':'')+'</span><b>'+x.p+' pts</b></div>'; }).join('');
+  if(R.eu&&R.eu.pos>10) h+='<div class="mut peq" style="margin-top:8px;text-align:center">Estás em '+R.eu.pos+'.º com '+R.eu.p+' pontos.</div>';
+  return h+'</div>';
+}
+function quizRank(){ call('quizRanking',S.tk).then(function(r){ S.qzRank=r; if(S.v==='quiz') render(); }).catch(function(){}); }
+function quizComeca(){
+  S.qzRes=null; $('#app').querySelector('.pag').innerHTML='<div class="cartao"><div class="vazio">A preparar as perguntas…</div></div>';
+  call('quizNovo',S.tk).then(function(r){ S.qz={id:r.id,P:r.perguntas,i:0,r:[]}; render(); window.scrollTo(0,0); }).catch(function(e){ erro(e); render(); });
+}
+function quizResp(k){
+  var q=S.qz; if(!q) return; q.r.push(k); q.i++;
+  if(q.i<q.P.length){ render(); window.scrollTo(0,0); return; }
+  $('#app').querySelector('.pag').innerHTML='<div class="cartao"><div class="vazio">A contar os pontos…</div></div>';
+  call('quizResponder',S.tk,q.id,q.r).then(function(x){ S.qzRes={x:x,P:q.P,r:q.r}; S.qzRank=x.ranking; S.qz=null; render(); window.scrollTo(0,0); })
+    .catch(function(e){ S.qz=null; erro(e); render(); });
+}
+VISTAS.quiz = function(){
+  var h=hero('', 'Quiz JAM', 'Quem sabe mais sobre a JAM?', "S.qz=null;S.qzRes=null;ir('inicio')")+'<div class="pag">', q=S.qz, z=S.qzRes;
+  if(q){
+    var P=q.P[q.i];
+    h+='<div class="cartao"><div class="mut peq">Pergunta '+(q.i+1)+' de '+q.P.length+'</div><h3 style="margin:6px 0 12px;line-height:1.4">'+esc(P.p)+'</h3>'+
+      P.op.map(function(o,k){ return '<button class="btn sec larga" style="margin-top:8px;white-space:normal;text-align:center" onclick="quizResp('+k+')">'+esc(o)+'</button>'; }).join('')+'</div>';
+    return h+'</div>';
+  }
+  if(z){
+    var x=z.x;
+    h+='<div class="cartao" style="text-align:center"><h2 style="margin:0">'+x.certas+' de '+x.total+'</h2><div class="mut">'+(x.conta?'+'+x.pontos+' pontos no ranking':'Este jogo não conta: já jogaste '+(S.qzRank?S.qzRank.limite:3)+' vezes hoje.')+'</div>'+
+      '<button class="btn larga" style="margin-top:12px" onclick="quizComeca()">Jogar outra vez</button></div>';
+    h+='<div class="cartao"><h3>As tuas respostas</h3>'+z.P.map(function(P,i){ var ok=z.r[i]===x.corretas[i];
+      return '<div style="padding:7px 0;border-bottom:1px solid var(--linha)"><div class="peq"><b style="color:'+(ok?'#0E7C66':'#B4232A')+'">'+(ok?'✓':'✗')+'</b> '+esc(P.p)+'</div>'+
+        (ok?'':'<div class="mut peq">Certa: <b>'+esc(P.op[x.corretas[i]])+'</b></div>')+'</div>'; }).join('')+'</div>';
+    return h+rankHtml(S.qzRank)+'</div>';
+  }
+  var R=S.qzRank, j=R?R.jogosHoje:0, lim=R?R.limite:3;
+  h+='<div class="cartao" style="text-align:center"><p style="margin:0 0 6px;line-height:1.5">10 perguntas sobre a JAM, os membros, as músicas e a missa. Cada resposta certa vale 10 pontos.</p>'+
+    '<div class="mut peq">Contam '+lim+' jogos por dia para o ranking'+(R?' · hoje já jogaste '+j:'')+'.</div>'+
+    '<button class="btn amar larga" style="margin-top:12px" onclick="quizComeca()">Começar</button></div>';
+  h+=rankHtml(R);
+  if(!R) S.aposRender=quizRank;
   return h+'</div>';
 };
 VISTAS.historia = function(){
@@ -1337,6 +1384,11 @@ ABAS.mais=function(){
   if(ed==='cat') h+='<p class="mut peq">Uma por linha.</p><textarea id="catTxt" class="campo" style="min-height:200px">'+esc(categorias().join('\n'))+'</textarea>'+
     '<div class="btns"><button class="btn" onclick="guardaCat()">Guardar</button><button class="btn sec" onclick="S.maisEd=\'\';render()">Cancelar</button></div>';
   else h+='<p style="margin:10px 0 0">'+esc(categorias().join(' · '))+'</p>';
+  var nQ=String(S.d.quizCfg||'').split('\n').filter(function(l){return l.split('|').length>=3;}).length;
+  h+='</div><div class="cartao"><div class="linha entre"><h3 style="margin:0">Perguntas do quiz</h3>'+(ed!=='quiz'?'<button class="btn sec mini" onclick="S.maisEd=\'quiz\';render()">Editar</button>':'')+'</div>';
+  if(ed==='quiz') h+='<p class="mut peq">Uma por linha: pergunta | resposta certa | errada | errada. Ex.: Onde foi a Peregrinação de 2025? | Fátima | Braga | Porto</p><textarea id="quizTxt" class="campo" style="min-height:200px">'+esc(S.d.quizCfg||'')+'</textarea>'+
+    '<div class="btns"><button class="btn" onclick="guardaQuiz()">Guardar</button><button class="btn sec" onclick="S.maisEd=\'\';render()">Cancelar</button></div>';
+  else h+='<p class="peq" style="margin:10px 0 0">'+nQ+' pergunta'+(nQ===1?'':'s')+' vossa'+(nQ===1?'':'s')+'. As outras são automáticas: membros (entrada, secção, marcos, cargos), músicas, missa e história.</p>';
   h+='</div><div class="cartao"><h3 style="margin:0 0 4px">Ficheiros de acordes</h3><p class="mut peq">Procura na pasta de acordes os ficheiros das músicas que ainda não têm ficheiro e liga-os.</p>'+
     '<div class="btns"><button class="btn azul" id="bAc" onclick="ligaAcordes()">Atualizar acordes</button><button class="btn sec" onclick="recarrega()">Atualizar com a folha</button><button class="btn sec" onclick="verNomes()">Uniformizar nomes</button></div><div id="nomesBox"></div>'+
     (S.resAc?'<p class="peq" style="margin:8px 0 0"><b>'+esc(S.resAc)+'</b></p>':'')+'</div>';
@@ -1348,6 +1400,7 @@ ABAS.mais=function(){
   return h;
 };
 function guardaCat(){ var t=$('#catTxt').value.split('\n').map(function(x){return x.trim();}).filter(String).join('\n'); S.maisEd=''; gravar('guardarCategorias',[S.tk,t],function(){S.d.categorias=t;},function(){toast('Categorias guardadas');}); }
+function guardaQuiz(){ var t=$('#quizTxt').value.split('\n').map(function(x){return x.trim();}).filter(String).join('\n'); S.maisEd=''; gravar('guardarQuiz',[S.tk,t],function(){S.d.quizCfg=t;},function(){toast('Perguntas guardadas');}); }
 function guardaHis(){ var t=$('#hisTxt').value; S.maisEd=''; gravar('guardarHistoria',[S.tk,t],function(){S.d.historia=t;},function(){toast('História guardada');}); }
 function guardaEst(){ var t=$('#estTxt').value; S.maisEd=''; gravar('guardarEstatutos',[S.tk,t],function(){S.d.estatutos=t;},function(){toast('Estatutos guardados');}); }
 function guardaMom(){
@@ -1427,7 +1480,7 @@ VISTAS.grupo = function(){
   var eu=pessoa(S.d.eu.id);
   h+='<div class="pag">';
   var mp=S.d.meus||{}, iaE=idade(mp.nascimento), faltaEE=iaE!=null&&iaE<18&&(!mp.eeNome||!mp.eeTel);
-  h+='<div class="grelha" style="margin-top:10px"><button class="btn" onclick="ir(\'historia\')">A nossa história</button><button class="btn" onclick="'+(S.d.estatutos?'ir(\'estatutos\')':'toast(\'Os estatutos ainda não foram colocados.\')')+'">Estatutos</button></div>';
+  h+='<div class="grelha" style="margin-top:10px"><button class="btn" onclick="ir(\'historia\')">A nossa história</button><button class="btn" onclick="'+(S.d.estatutos?'ir(\'estatutos\')':'toast(\'Os estatutos ainda não foram colocados.\')')+'">Estatutos</button></div><button class="btn sec larga" style="margin-top:10px" onclick="ir(\'quiz\')">Quiz JAM e ranking</button>';
   if(eu) h+='<div class="item" onclick="ir(\''+(faltaEE?'editarPerfil':'perfil')+'\',{id:\''+eu.id+'\'})" style="border:2px solid var(--amarelo)">'+avatar(eu)+'<div class="meio"><div class="nome">O meu perfil</div><div class="mut peq">'+(faltaEE?'<b style="color:#A61E25">Falta o contacto do encarregado de educação</b>':(eu.temFoto?'Foto, percurso e contactos':'Põe a tua foto e o teu percurso'))+'</div></div><span>›</span></div>';
   h+='<div class="pesq" style="margin-top:10px"><input id="gq" placeholder="Procurar membro…" value="'+esc(S.gq||'')+'" oninput="S.gq=this.value;filtraGrupo()"></div>';
   h+='<select class="campo" style="margin-top:10px" onchange="S.fGrupo=this.value;render()">'+[['todos','Todos'],['juv','Juvenis'],['jov','Jovens'],['jam','JAMistas'],['pre','Pré-JAMistas'],['dir','Direção']].map(function(c){

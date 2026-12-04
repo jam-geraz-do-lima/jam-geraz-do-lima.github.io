@@ -659,7 +659,23 @@ function parAc(ac, tx){
   fecha();
   return '<div class="lc">'+h+'</div>';
 }
+/* v22c: acordes colados dentro das palavras (copiar/colar de sites: "AlelLáuia") passam a [Lá] e depois para a linha de cima */
+var NI_='(?:Dó|Ré|Mi|Fá|Sol|Lá|Si|Do|Re|Fa|La)(?:♯|#|♭|b)?(?:maj7|sus4|sus2|dim|aug|add9|m7|m|-|\\+|º|°|\\d)*(?:\\/(?:Dó|Ré|Mi|Fá|Sol|Lá|Si|Do|Re|Fa|La)(?:♯|#|♭|b)?)?';
+function acordesColados(t){
+  var meio=new RegExp('(?<=[a-zà-ÿ,.;:!?])'+NI_,'g');
+  if(((String(t).match(meio))||[]).length<2) return t;
+  var ini=new RegExp('(?<=^|\\s)'+NI_+'(?=[a-zà-ÿ])','g'), so=new RegExp('(?<=^|\\s)'+NI_+'(?=\\s|$)','gm');
+  var br=function(c){ return '['+c.replace(/♯/g,'#').replace(/♭/g,'b')+']'; };
+  return String(t).split('\n').map(function(l){
+    if(!meio.test(l)&&!/[♯]/.test(l)){ meio.lastIndex=0; return l; } meio.lastIndex=0;
+    l=l.replace(meio,br);
+    l=l.replace(ini,function(c){ return /[♯#♭\-\d]/.test(c)?br(c):c; });
+    l=l.replace(so,br);
+    return l.replace(/\[([a-z][^\]]{0,5})\]/g,function(x,c){ return '['+c.charAt(0).toUpperCase()+c.slice(1)+']'; });
+  }).join('\n');
+}
 function normalizaLetra(t){
+  t=acordesColados(t);
   var L=String(t||'').replace(/\r/g,'').replace(/\t/g,'    ').replace(/\u00a0/g,' ').split('\n'), out=[];
   L.forEach(function(l){
     l=l.replace(/\s+$/,'');

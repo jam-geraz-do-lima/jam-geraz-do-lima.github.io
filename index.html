@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>JAM - Geraz do Lima</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3d55b4">
+<meta name="description" content="App da JAM - Geraz do Lima">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JAM">
+<style>
+html,body{margin:0;height:100%;background:#fff;overflow:hidden}
+#app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
+#capa{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#3d55b4;transition:opacity .4s}
+#capa img{width:96px;height:96px}
+#capa p{margin:14px 0 0;font-size:15px}
+#capa.fora{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="capa"><img src="icon-192.png" alt="JAM"><p>A abrir a JAM…</p></div>
+<iframe id="app" title="JAM - Geraz do Lima" allow="camera; clipboard-read; clipboard-write; fullscreen"
+ src="https://script.google.com/macros/s/AKfycbw5pIuGsJJy74etyGGeQ8ZEbnNnrzXMqcheNfIDgrgjs1cNWyF_SjPvf55bLGii1u8/exec"></iframe>
+<script>
+var c=document.getElementById('capa');
+document.getElementById('app').addEventListener('load',function(){setTimeout(function(){c.className='fora'},600)});
+setTimeout(function(){c.className='fora'},12000);
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+</script>
+</body>
+</html>

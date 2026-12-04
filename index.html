@@ -728,12 +728,14 @@ function fotoLetra(id,naEdicao){
   var i=document.createElement('input'); i.type='file'; i.accept='image/*';
   i.onchange=function(){
     var f=i.files&&i.files[0]; if(!f) return;
-    toast('A ler a letra da foto…'); ocupado(1);
+    toast('A ler a letra da foto… podes continuar a usar a app.'); ocupado(1);
     reduz(f,2400,false,.9).then(function(b){ return call('lerFotoLetra',S.tk,b); })
       .then(function(t){ ocupado(-1); t=normalizaLetra(t);
-        if(naEdicao){ var a=$('#mTexto'); if(a){ a.value=t; a.disabled=false; } }
-        else { S.ocr={id:id,t:t}; ir('editarMusica',{id:id}); }
-        toast('Letra lida. Revê os acordes e carrega em Guardar.'); })
+        if(naEdicao){ var a=$('#mTexto'); if(a){ a.value=t; a.disabled=false; } toast('Letra lida. Confere e carrega em Guardar.'); return; }
+        /* v22b: guarda logo (sem passo de revisão), para tirar várias fotos seguidas */
+        var m=musica(id); if(!m) return;
+        var o={id:id,nome:m.nome,momentos:m.momentos,tom:m.tom||'',tempo:m.tempo||'',link:m.link||'',linkLetra:m.linkLetra||'',capa2008:m.capa2008||'',capa2018:m.capa2018||'',notas:m.notas||'',ensaio:m.ensaio||'',texto:t};
+        gravar('guardarMusica',[S.tk,o],function(){ m.temTexto=true; S.cacheTexto=S.cacheTexto||{}; S.cacheTexto[id]=t; },function(){ toast('Letra guardada: '+m.nome+'. Se algum acorde ficou fora do sítio, carrega em Editar.'); }); })
       .catch(function(e){ ocupado(-1); erro(e); });
   };
   i.click();

@@ -1454,9 +1454,10 @@ function recarrega(){ toast('A ler a folha…'); call('recarregarFolha',S.tk).th
 ABAS.mais=function(){
   var ed=S.maisEd||'';
   var est=S.d.estatutos||'', his=S.d.historia||'';
-  var so=S.d.soDirecao!==false;
-  var h='<div class="cartao"><h3>Quem usa a app</h3><p class="mut peq" style="margin:4px 0 8px">'+(so?'Agora: <b>só a direção e os admins</b>. Os outros membros e os pais veem "Em preparação".':'Agora: <b>todos os membros aprovados</b> (e os pais).')+'</p>'+
-    '<button class="btn '+(so?'':'sec ')+'mini" onclick="mudaSoDirecao('+(so?'false':'true')+')">'+(so?'Abrir a app a todos':'Voltar a só a direção')+'</button></div>';
+  var mo=String(S.d.modoApp||'sim'), k=mo==='nao'?'todos':mo.indexOf('so:')===0?'eu':'direcao';
+  var OPM=[['eu','Só eu'],['direcao','Direção e admins'],['todos','Todos']];
+  var h='<div class="cartao"><h3>Quem usa a app</h3><p class="mut peq" style="margin:4px 0 8px">'+(k==='eu'?'Agora: <b>só tu</b>. Os outros veem "Em preparação" (os dados ficam guardados).':k==='direcao'?'Agora: <b>só a direção e os admins</b>. Os outros veem "Em preparação".':'Agora: <b>todos os membros aprovados</b> (e os pais).')+'</p>'+
+    '<div class="seg">'+OPM.map(function(o){ return '<button class="'+(k===o[0]?'on':'')+'" onclick="mudaSoDirecao(\''+o[0]+'\')">'+o[1]+'</button>'; }).join('')+'</div></div>';
   h+='<div class="cartao"><div class="linha entre"><h3 style="margin:0">A nossa história</h3>'+(ed!=='his'?'<button class="btn sec mini" onclick="S.maisEd=\'his\';render()">Editar</button>':'')+'</div>';
   if(ed==='his') h+='<p class="mut peq">Texto da história da JAM (fundada a 13 de maio de 2004). Todos os membros veem no Grupo.</p><textarea id="hisTxt" class="campo" style="min-height:200px">'+esc(his)+'</textarea>'+
     '<div class="btns"><button class="btn" onclick="guardaHis()">Guardar</button><button class="btn sec" onclick="S.maisEd=\'\';render()">Cancelar</button></div>';
@@ -1490,7 +1491,7 @@ ABAS.mais=function(){
 };
 function guardaCat(){ var t=$('#catTxt').value.split('\n').map(function(x){return x.trim();}).filter(String).join('\n'); S.maisEd=''; gravar('guardarCategorias',[S.tk,t],function(){S.d.categorias=t;},function(){toast('Categorias guardadas');}); }
 function guardaQuiz(){ var t=$('#quizTxt').value.split('\n').map(function(x){return x.trim();}).filter(String).join('\n'); S.maisEd=''; gravar('guardarQuiz',[S.tk,t],function(){S.d.quizCfg=t;},function(){toast('Perguntas guardadas');}); }
-function mudaSoDirecao(on){ toast(on?'Fechar a app só à direção?':'Abrir a app a todos os membros?','Sim',function(){ gravar('guardarSoDirecao',[S.tk,on],function(){ S.d.soDirecao=on; },function(){ toast(on?'App só para a direção':'App aberta a todos'); }); }); }
+function mudaSoDirecao(m){ var T={eu:'Só tu vais ter acesso',direcao:'Só a direção e os admins vão ter acesso',todos:'Todos os membros vão ter acesso'}; toast(T[m]+'. Confirmas?','Sim',function(){ gravar('guardarSoDirecao',[S.tk,m],function(){ S.d.modoApp=m==='todos'?'nao':m==='eu'?'so:'+S.d.eu.id:'sim'; },function(){ toast(T[m]); }); }); }
 function guardaHis(){ var t=$('#hisTxt').value; S.maisEd=''; gravar('guardarHistoria',[S.tk,t],function(){S.d.historia=t;},function(){toast('História guardada');}); }
 function guardaEst(){ var t=$('#estTxt').value; S.maisEd=''; gravar('guardarEstatutos',[S.tk,t],function(){S.d.estatutos=t;},function(){toast('Estatutos guardados');}); }
 function guardaMom(){

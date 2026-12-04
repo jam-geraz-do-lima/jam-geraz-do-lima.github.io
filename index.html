@@ -257,6 +257,11 @@ var DIAS = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
 var TIPOS = {jam:'Missa JAM',casamento:'Casamento',batizado:'Batizado',funeral:'Funeral',outra:'Outra'};
 
 function cor(m){ return CORES[m] || '#0E7C86'; }
+/* v22: direcao (papel) ou admin editam missas, musicas e atividades */
+function ED(){ return !!(S.d&&(S.d.admin||S.d.edita)); }
+function podeCriarAt(){ return ED()||!!S.d.juvEdita; }
+function podeEditarAt(a){ return ED()||(!!S.d.juvEdita&&(a.publico||'todos')==='juvenis'); }
+var PUBL={todos:'Todo o grupo',juvenis:'Juvenis',jovens:'Jovens'}, SECC={juvenil:'Juvenil',jovem:'Jovem'};
 function ico(m){ return ''; }
 function sigla(m){ m=String(m||'').replace('Paz / Cordeiro','Paz'); var p=m.split(' ').filter(function(x){return x.length>2;}); return (p.length>1?p[0][0]+p[1][0]:m.slice(0,2)).toUpperCase() || 'JAM'; }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -437,7 +442,7 @@ function render(){
 function renderNav(){
   var pend = S.d.admin ? (S.d.membros||[]).filter(function(m){return m.estado==='pendente';}).length : 0;
   var tabs=[['inicio','','Início'],['musicas','','Músicas']];
-  if(S.d.admin) tabs.push(['missas','','Missas']);
+  if(ED()) tabs.push(['missas','','Missas']);
   tabs.push(['atividades','','Atividades'],['grupo','','Grupo']);
   if(S.d.admin) tabs.push(['admin','','Admin']);
   var base = {musica:'musicas',editarMusica:'musicas',missa:'missas',editarMissa:'missas',atividade:'atividades',editarAtividade:'atividades',perfil:'grupo',editarPerfil:'grupo'}[S.v] || S.v;
@@ -536,8 +541,8 @@ VISTAS.inicio = function(){
   }
   var pe=proximoEvento();
   if(pe && pe.tipo==='atividade') h+=cartaoProx('Próxima atividade', pe.a.titulo, dataBonita(pe.a.inicio,true)+(pe.a.hora?' · '+horaTxt(pe.a):''), pe.a.inicio, aDecorrer(pe.a)||pe.a.inicio<d.hoje, "ir('atividade',{id:'"+pe.a.id+"'})");
-  if(px){ var ne=px.itens.length; h+=cartaoProx('Próxima missa', TIPOS[px.tipo]||px.tipo, dataBonita(px.data,true)+(d.admin?' · '+(ne?ne+' músicas':'músicas por escolher'):''), px.data, false, d.admin?"ir('missa',{id:'"+px.id+"'})":"abreMissaMembro('"+px.id+"')"); }
-  else h+='<div class="cartao destaque pc"><div class="mut peq pl">Próxima missa</div><h2>Ainda não marcada</h2>'+(d.admin?'<button class="btn" style="margin-top:8px" onclick="novaMissa()">+ Planear missa</button>':'')+'</div>';
+  if(px){ var ne=px.itens.length; h+=cartaoProx('Próxima missa', TIPOS[px.tipo]||px.tipo, dataBonita(px.data,true)+' · '+(ne?ne+' músicas':'músicas por escolher'), px.data, false, "ir('missa',{id:'"+px.id+"'})"); }
+  else h+='<div class="cartao destaque pc"><div class="mut peq pl">Próxima missa</div><h2>Ainda não marcada</h2>'+(ED()?'<button class="btn" style="margin-top:8px" onclick="novaMissa()">+ Planear missa</button>':'')+'</div>';
   var res=d.atividades.filter(function(a){return a.destaque&&futura(a)&&a.estado!=='cancelada';}).sort(function(x,y){return chaveData(x)<chaveData(y)?-1:1;});
   var resPerto=res.filter(function(a){ return diasAte(chaveData(a).slice(0,10).replace(/-99$/,'-01'))<=60; }), resLonge=res.filter(function(a){return resPerto.indexOf(a)<0;});
   if(resPerto.length) h+='<div class="cartao" style="border:2px solid var(--amarelo)"><h3>Reserva já a data</h3>'+resPerto.map(linhaReserva).join('')+'</div>';
@@ -584,44 +589,54 @@ function sugestoes(n){
 
 /* ---------- Músicas ---------- */
 VISTAS.musicas = function(){
-  var d=S.d, q=S.filtro.q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''), mom=S.filtro.mom;
-  var lista=d.musicas.filter(function(m){
-    if(mom && m.momentos.indexOf(mom)<0) return false;
-    if(q && m.nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').indexOf(q)<0) return false;
-    return true;
-  }).sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt'); });
+  var d=S.d, q=norm(S.filtro.q.trim()), mom=S.filtro.mom;
+  var lista=filtraMusicas(q,mom);
   var h=hero('azul','Cancioneiro ', d.musicas.length+' músicas · '+d.musicas.filter(function(m){return m.temTexto;}).length+' com letra');
-  h+='<div class="pag"><div class="pesq"><span></span><input id="q" placeholder="Procurar música…" value="'+esc(S.filtro.q)+'" oninput="S.filtro.q=this.value;refazLista()"></div>';
+  h+='<div class="pag"><div class="pesq"><span></span><input id="q" placeholder="Procurar pelo nome ou pela letra…" value="'+esc(S.filtro.q)+'" oninput="S.filtro.q=this.value;refazLista()"></div>';
   h+='<select class="campo" style="margin-top:12px" onchange="S.filtro.mom=this.value;render()"><option value="">Todos os momentos</option>'+d.momentos.map(function(m){ return '<option '+(mom===m?'selected':'')+'>'+esc(m)+'</option>'; }).join('')+'</select>';
   h+='<div id="lista">'+listaMusicas(lista)+'</div>';
-  if(d.admin) h+='<button class="fab" onclick="ir(\'editarMusica\',{})">+</button>';
+  if(ED()) h+='<button class="fab" onclick="ir(\'editarMusica\',{})">+</button>';
   return h+'</div>';
 };
+/* v22: procura no nome e na letra (sem acentos); as do nome aparecem primeiro */
+function filtraMusicas(q,mom){
+  var T=S.cacheTexto||{}, nm=[], lt=[];
+  S.d.musicas.forEach(function(m){
+    if(mom && m.momentos.indexOf(mom)<0) return;
+    if(!q){ nm.push(m); return; }
+    if(norm(m.nome).indexOf(q)>=0) nm.push(m);
+    else if(T[m.id] && norm(T[m.id]).replace(/\s+/g,' ').indexOf(q.replace(/\s+/g,' '))>=0){ m._naLetra=1; lt.push(m); }
+  });
+  var o=function(a,b){ return a.nome.localeCompare(b.nome,'pt'); };
+  nm.forEach(function(m){ m._naLetra=0; });
+  return nm.sort(o).concat(lt.sort(o));
+}
 function listaMusicas(lista){
   if(!lista.length) return '<div class="vazio">Nenhuma música encontrada </div>';
   return lista.map(function(m){
     var m0=m.momentos[0], f=frescura(m);
     return '<div class="item" onclick="ir(\'musica\',{id:\''+m.id+'\'})"><div class="bola" style="background:'+cor(m0)+'">'+sigla(m0)+'</div>'+
-      '<div class="meio"><div class="nome">'+esc(m.nome)+'</div><div class="mut peq">'+esc(m.momentos.join(' · ')||'Sem momento')+(m.tom?' ·  '+esc(m.tom):'')+'</div></div>'+
+      '<div class="meio"><div class="nome">'+esc(m.nome)+'</div><div class="mut peq">'+(m._naLetra?'<b>encontrada na letra</b> · ':'')+esc(m.momentos.join(' · ')||'Sem momento')+(m.tom?' ·  '+esc(m.tom):'')+'</div></div>'+
       (m.temTexto?'<span title="Tem letra"></span>':'')+(S.d.admin?'<span class="fresca" title="'+esc(f.t)+'" style="background:'+f.c+'"></span>':'')+'</div>';
   }).join('');
 }
 function refazLista(){
-  var q=S.filtro.q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''), mom=S.filtro.mom;
-  var l=S.d.musicas.filter(function(m){ return (!mom||m.momentos.indexOf(mom)>=0) && (!q||m.nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').indexOf(q)>=0); })
-    .sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt'); });
-  $('#lista').innerHTML=listaMusicas(l);
+  var q=norm(S.filtro.q.trim()), mom=S.filtro.mom;
+  $('#lista').innerHTML=listaMusicas(filtraMusicas(q,mom));
 }
 
 var NOTA_='(Do|Dó|Re|Ré|Mi|Fa|Fá|Sol|La|Lá|Si|[A-G])(#|b)?';
 var ACORDE = new RegExp('^\\(?'+NOTA_+'(m|-|maj|min|sus|dim|aug|add|M|\\d|#|b|\\+|º|°)*(\\/'+NOTA_+'\\d*)?\\)?$');
 /* v10: acordes presos a sílaba, sem scroll horizontal */
+var ROTULO=/^(intro|introdução|introducao|refrão|refrao|ponte|solo|final|coda|instrumental|interlúdio|interludio)[:.]?$/i;
+function tokAc(x){ return String(x).replace(/[|]/g,'').replace(/^[-–—.:]+|[-–—.:]+$/g,''); }
 function eLinhaAc(l){
   var tk=l.trim().split(/\s+/).filter(String), n=0;
   if(!tk.length) return false;
-  for(var i=0;i<tk.length;i++){ var x=tk[i].replace(/[|]/g,''); if(!x) continue; if(ACORDE.test(x)) n++; else if(!/^\(?\d+x\)?$/i.test(x)) return false; }
+  for(var i=0;i<tk.length;i++){ var x=tk[i].replace(/[|]/g,''); if(!x||/^[-–—.:]+$/.test(x)) continue; if(ACORDE.test(tokAc(x))) n++; else if(!/^\(?\d+x\)?$/i.test(x)&&!ROTULO.test(tokAc(x)+(/:$/.test(x)?':':''))&&!ROTULO.test(x)) return false; }
   return n>0;
 }
+function temRotulo(l){ return l.trim().split(/\s+/).some(function(x){ return ROTULO.test(x)||ROTULO.test(tokAc(x)); }); }
 function cp(c,t){ return '<span class="cp"><b>'+esc(c)+'</b><i>'+esc(t)+'</i></span>'; }
 function parAc(ac, tx){
   var cs=[], re=/\S+/g, m; while((m=re.exec(ac))) cs.push({p:m.index,c:m[0]});
@@ -667,8 +682,8 @@ function formataLetra(t){
     if(!l.trim()){ h+='<div class="lv"></div>'; continue; }
     if(eLinhaAc(l)){
       var nx=L[i+1];
-      if(nx!=null && nx.trim() && !eLinhaAc(nx)){ h+=parAc(l,nx); i++; continue; }
-      h+='<div class="lc so">'+l.trim().split(/\s+/).map(function(c){return cp(c,'');}).join('')+'</div>'; continue;
+      if(nx!=null && nx.trim() && !eLinhaAc(nx) && !temRotulo(l)){ h+=parAc(l,nx); i++; continue; }
+      h+='<div class="lc so">'+l.trim().split(/\s+/).map(function(c){ var x=tokAc(c); if(!x) return ''; return ACORDE.test(x)?cp(x,''):'<span class="mut peq" style="margin-right:8px;align-self:flex-end">'+esc(x)+'</span>';}).join('')+'</div>'; continue;
     }
     h+='<div class="lc">'+esc(l.trim())+'</div>';
   }
@@ -688,7 +703,7 @@ VISTAS.musica = function(){
     (m.ficheiro?'<a class="btn sec" style="text-decoration:none" href="'+esc(m.ficheiro)+'" target="_blank"> Ficheiro de acordes</a>':'')+
     (m.linkLetra?'<a class="btn sec" style="text-decoration:none" href="'+esc(m.linkLetra)+'" target="_blank">Ver letra e acordes</a>':'')+
     (m.link?'<a class="btn sec" style="text-decoration:none" href="'+esc(m.link)+'" target="_blank">▶ Ouvir</a>':'')+
-    (S.d.admin?'<button class="btn sec" onclick="ir(\'editarMusica\',{id:\''+m.id+'\'})"> Editar</button>':'')+'</div></div>';
+    (ED()?'<button class="btn sec" onclick="ir(\'editarMusica\',{id:\''+m.id+'\'})"> Editar</button>':'')+'</div></div>';
   h+='<div class="cartao"><div class="linha entre"><h3 style="margin:0"> Letra e acordes</h3><div class="linha"><button class="btn sec mini" onclick="tamanho(-1)">A−</button><button class="btn sec mini" onclick="tamanho(1)">A+</button></div></div>'+
      '<div id="letra" style="margin-top:12px">'+(m.temTexto?(tx!=null?'<div class="letra" style="--fs:'+S.fs+'px">'+formataLetra(tx)+'</div>':'<div class="mut">A carregar…</div>'):semLetra(m))+'</div></div>';
   h+=barraEnsaio();
@@ -703,19 +718,22 @@ VISTAS.musica = function(){
 };
 function semLetra(m){
   var h='<div class="vazio">Ainda sem letra na app.'+(m.linkLetra?'<div style="margin-top:10px"><a class="btn" style="text-decoration:none" href="'+esc(m.linkLetra)+'" target="_blank">Ver letra e acordes</a></div>':'');
-  if(m.fotoLetra) h+='<br><span class="peq">Foto da letra enviada. Fica na app quando for transcrita.</span>';
   h+='</div>';
-  if(S.d.admin) h+='<div class="btns" style="justify-content:center"><button class="btn" onclick="fotoLetra(\''+m.id+'\')">'+(m.fotoLetra?'Enviar outra foto':'Tirar foto da letra')+'</button>'+
+  if(ED()) h+='<div class="btns" style="justify-content:center"><button class="btn" onclick="fotoLetra(\''+m.id+'\')">Ler a letra de uma foto</button>'+
     '<button class="btn sec" onclick="ir(\'editarMusica\',{id:\''+m.id+'\'})">Escrever a letra</button></div>';
   return h;
 }
-function fotoLetra(id){
-  var i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.setAttribute('capture','environment');
+/* v22: a app le a foto (OCR do Google), formata como as outras letras e abre a edicao para rever. A foto nao fica guardada. */
+function fotoLetra(id,naEdicao){
+  var i=document.createElement('input'); i.type='file'; i.accept='image/*';
   i.onchange=function(){
     var f=i.files&&i.files[0]; if(!f) return;
-    toast('A enviar foto…'); ocupado(1);
-    reduz(f,1800,false,.85).then(function(b){ return call('enviarFotoLetra',S.tk,id,b); })
-      .then(function(){ ocupado(-1); var m=musica(id); if(m) m.fotoLetra=1; toast('Foto enviada'); render(); carregar(true); })
+    toast('A ler a letra da foto…'); ocupado(1);
+    reduz(f,2400,false,.9).then(function(b){ return call('lerFotoLetra',S.tk,b); })
+      .then(function(t){ ocupado(-1); t=normalizaLetra(t);
+        if(naEdicao){ var a=$('#mTexto'); if(a){ a.value=t; a.disabled=false; } }
+        else { S.ocr={id:id,t:t}; ir('editarMusica',{id:id}); }
+        toast('Letra lida. Revê os acordes e carrega em Guardar.'); })
       .catch(function(e){ ocupado(-1); erro(e); });
   };
   i.click();
@@ -773,6 +791,7 @@ VISTAS.editarMusica = function(){
   S.editar=true;
   var m=S.p.id?musica(S.p.id):{nome:'',momentos:[],tom:'',link:'',capa2008:'',capa2018:'',notas:''};
   var h=hero('azul', S.p.id?'Editar música':'Nova música', '', S.p.id?"ir('musica',{id:'"+S.p.id+"'})":"ir('musicas')");
+  var ocrT=(S.ocr&&S.ocr.id===(S.p.id||''))?S.ocr.t:null; S.ocr=null;
   h+='<div class="pag"><div class="cartao"><label>Nome</label><input id="mNome" class="campo" value="'+esc(m.nome)+'">'+
     '<label>Momentos</label><div class="chips" style="flex-wrap:wrap">'+S.d.momentos.map(function(x){ var on=m.momentos.indexOf(x)>=0;
       return '<button type="button" class="chip mmom '+(on?'on':'')+'" data-m="'+esc(x)+'" style="'+(on?'background:'+cor(x):'')+'" onclick="this.classList.toggle(\'on\');this.style.background=this.classList.contains(\'on\')?\''+cor(x)+'\':\'\'">'+ico(x)+' '+esc(x)+'</button>'; }).join('')+'</div>'+
@@ -781,9 +800,9 @@ VISTAS.editarMusica = function(){
     '<div class="dois"><div><label>Página 2008</label><input id="m08" class="campo" value="'+esc(m.capa2008)+'"></div><div><label>Página 2018</label><input id="m18" class="campo" value="'+esc(m.capa2018)+'"></div></div>'+
     '<div class="dois"><div><label>Tempo litúrgico</label><select id="mTempo" class="campo">'+TEMPOS.map(function(x){return '<option value="'+x+'" '+((m.tempo||'')===x?'selected':'')+'>'+(x||'Todo o ano')+'</option>';}).join('')+'</select></div>'+
     '<div><label>Notas</label><input id="mNotas" class="campo" value="'+esc(m.notas)+'"></div></div>'+
-    '<label>Letra e acordes</label><p class="mut peq" style="margin:2px 0 6px">Acordes numa linha por cima da letra, alinhados com a sílaba onde mudam. Linha em branco separa estrofes.</p><textarea id="mTexto" class="campo" style="min-height:320px;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto" placeholder="Cola aqui a letra com os acordes por cima…">'+esc(S.p.id&&(S.cacheTexto||{})[S.p.id]!=null?S.cacheTexto[S.p.id]:'')+'</textarea>'+
-    '<div class="btns"><button class="btn" onclick="gravaMusica()"> Guardar</button>'+(S.p.id?'<button class="btn perigo" onclick="apaga(\'musica\',\''+S.p.id+'\')"> Apagar</button>':'')+'</div></div></div>';
-  if(S.p.id && m.temTexto && (S.cacheTexto||{})[S.p.id]==null) S.aposRender=function(){
+    '<label>Letra e acordes</label><p class="mut peq" style="margin:2px 0 6px">Acordes numa linha por cima da letra, alinhados com a sílaba onde mudam. Linha em branco separa estrofes.</p><textarea id="mTexto" class="campo" style="min-height:320px;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto" placeholder="Cola aqui a letra com os acordes por cima…">'+esc(ocrT!=null?ocrT:S.p.id&&(S.cacheTexto||{})[S.p.id]!=null?S.cacheTexto[S.p.id]:'')+'</textarea>'+
+    '<div class="btns"><button class="btn" onclick="gravaMusica()"> Guardar</button><button class="btn sec" onclick="fotoLetra(\''+(S.p.id||'')+'\',true)">Ler a letra de uma foto</button>'+(S.p.id?'<button class="btn perigo" onclick="apaga(\'musica\',\''+S.p.id+'\')"> Apagar</button>':'')+'</div></div></div>';
+  if(ocrT==null && S.p.id && m.temTexto && (S.cacheTexto||{})[S.p.id]==null) S.aposRender=function(){
     var pede=S.p.id, ta=$('#mTexto'); if(ta){ ta.disabled=true; ta.placeholder='A carregar a letra…'; }
     call('textoMusica',S.tk,pede).then(function(t){ S.cacheTexto=S.cacheTexto||{}; S.cacheTexto[pede]=t; var a=$('#mTexto'); if(a&&S.v==='editarMusica'){ if(!a.value) a.value=t; a.disabled=false; } }).catch(erro);
   };
@@ -807,7 +826,7 @@ function gravaMusica(){
 }
 
 /* ---------- Missas (v12: momentos fixos, escolha por lista, anos) ---------- */
-var BASE_MOM={jam:['Entrada','Aleluia','Ofertório','Santo','Pai Nosso','Paz / Cordeiro','Comunhão','Ação de Graças','Final'],
+var BASE_MOM={jam:['Entrada','Aleluia','Ofertório','Santo','Paz / Cordeiro','Comunhão','Ação de Graças','Final'],
   casamento:['Entrada','Salmo','Aleluia','Alianças','Ofertório','Santo','Pai Nosso','Paz / Cordeiro','Comunhão','Ação de Graças','Final'],
   batizado:['Entrada','Salmo','Aleluia','Batismo','Ofertório','Santo','Pai Nosso','Paz / Cordeiro','Comunhão','Ação de Graças','Final'],
   funeral:['Entrada','Salmo','Aleluia','Ofertório','Santo','Pai Nosso','Paz / Cordeiro','Comunhão','Final'],
@@ -845,12 +864,12 @@ VISTAS.missas = function(){
     var ms=pm[mes]||[];
     po+=ms.slice().reverse().map(itemMissa).join('');
     var jam=(porMes[mes]||[]).some(function(m){return m.tipo==='jam';});
-    if(S.d.admin && !jam && (+A>2025||(+A===2025&&mes===12)) && !(+A===+hj.slice(0,4)&&mes===hm))
+    if(ED() && !jam && (+A>2025||(+A===2025&&mes===12)) && !(+A===+hj.slice(0,4)&&mes===hm))
       po+='<div class="mes-f" onclick="novaMissa(false,\''+primeiroSabadoDe(+A,mes)+'\')"><b style="width:52px;text-align:center">'+MESES[mes-1]+'</b><div style="flex:1">Falta a missa JAM de '+MESES[mes-1]+'</div><span>+</span></div>';
   }
   if(po) out+=(fut.length?'<h3 style="margin:18px 0 4px">Já passaram</h3>':'')+po;
   h+=out||'<div class="vazio">Sem missas em '+A+'.</div>';
-  if(S.d.admin) h+='<button class="fab" onclick="novaMissa()">+</button>';
+  if(ED()) h+='<button class="fab" onclick="novaMissa()">+</button>';
   return h+'</div>';
 };
 function primeiroSabadoDe(a,m){ var d=new Date(a,m-1,1); while(d.getDay()!==6) d.setDate(d.getDate()+1); return a+'-'+('0'+m).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
@@ -862,21 +881,21 @@ function itemMissa(m){
 }
 VISTAS.missa = function(){
   var x=S.d.missas.filter(function(m){return m.id===S.p.id;})[0]; if(!x) return hero('roxo','Missa não encontrada','',"ir('missas')");
-  var h=hero('roxo', esc(dataBonita(x.data,true)), esc(TIPOS[x.tipo]||x.tipo)+(x.nota?' · '+esc(x.nota):'')+' · '+esc(tempoDe(x.data)), "ir('missas')");
-  h+='<div class="pag"><div class="cartao"><div class="linha entre"><h3 style="margin:0">Alinhamento</h3><span class="estado '+esc(x.estado)+'">'+esc(x.estado)+'</span></div>';
+  var h=hero('roxo', esc(dataBonita(x.data,true)), esc(TIPOS[x.tipo]||x.tipo)+(x.nota?' · '+esc(x.nota):'')+' · '+esc(tempoDe(x.data)), "ir(ED()?'missas':'inicio')");
+  h+='<div class="pag"><div class="cartao"><div class="linha entre"><h3 style="margin:0">Músicas da missa</h3>'+(ED()?'<span class="estado '+esc(x.estado)+'">'+esc(x.estado)+'</span>':'')+'</div>'+(x.itens.length?'<div class="mut peq" style="margin:2px 0 4px">Toca numa música para abrir a letra.</div>':'');
   var Lm=guardaLista('missa',ordenaItens(x.itens));
-  h+=linhasMissa(x).map(function(L){
+  h+=linhasMissa(x).filter(function(L){ return ED()||L.itens.length; }).map(function(L){
     var cab='<div class="bola" style="width:38px;height:38px;font-size:12px;background:'+cor(L.momento)+'">'+sigla(L.momento)+'</div>';
     if(!L.itens.length) return '<div class="momento">'+cab+'<div style="flex:1"><div class="lbl" style="color:'+cor(L.momento)+'">'+esc(L.momento)+'</div><span class="vazioM">por escolher</span></div></div>';
     return L.itens.map(function(o){ var it=o.it, m=musica(it.musicaId), k=posNaLista(Lm,it);
       return '<div class="momento" '+(k>=0?'style="cursor:pointer" onclick="abreLista(event,\'missa\','+k+',\'missa\',{id:\''+x.id+'\'})"':'')+'>'+cab+
-        '<div style="flex:1"><div class="lbl" style="color:'+cor(L.momento)+'">'+esc(L.momento)+'</div><b>'+esc(m?m.nome:it.texto||'')+'</b>'+(m&&m.tom?' <span class="mut peq">· '+esc(m.tom)+'</span>':'')+'</div></div>'; }).join('');
+        '<div style="flex:1"><div class="lbl" style="color:'+cor(L.momento)+'">'+esc(L.momento)+'</div><b>'+esc(m?m.nome:it.texto||'')+'</b>'+(m&&m.tom?' <span class="mut peq">· '+esc(m.tom)+'</span>':'')+(m&&!m.temTexto?' <span class="mut peq">· sem letra na app</span>':'')+(!m?' <span class="mut peq">· não está no cancioneiro</span>':'')+'</div>'+(k>=0?'<span>›</span>':'')+'</div>'; }).join('');
   }).join('');
   var sgx=sugDaMissa(x);
-  if(sgx.length && S.d.admin) h+='<div class="cartao" style="border:2px solid var(--amarelo);margin:14px 0 4px"><h3 style="margin-bottom:4px">Sugestão para o que falta</h3><div class="mut peq" style="margin-bottom:6px">'+esc(tempoDe(x.data))+' · uma por momento</div>'+sgx.map(function(it){ var m=musica(it.musicaId); return '<div class="linha" style="padding:4px 0"><span class="mut peq" style="width:110px">'+esc(it.momento)+'</span><b class="peq" style="flex:1">'+esc(m?m.nome:'')+'</b></div>'; }).join('')+
+  if(sgx.length && ED()) h+='<div class="cartao" style="border:2px solid var(--amarelo);margin:14px 0 4px"><h3 style="margin-bottom:4px">Sugestão para o que falta</h3><div class="mut peq" style="margin-bottom:6px">'+esc(tempoDe(x.data))+' · uma por momento</div>'+sgx.map(function(it){ var m=musica(it.musicaId); return '<div class="linha" style="padding:4px 0"><span class="mut peq" style="width:110px">'+esc(it.momento)+'</span><b class="peq" style="flex:1">'+esc(m?m.nome:'')+'</b></div>'; }).join('')+
     '<div class="btns"><button class="btn mini" onclick="usarSug(\''+x.id+'\')">Usar</button><button class="btn sec mini" onclick="editarSug(\''+x.id+'\')">Editar</button></div></div>';
   h+='<div class="btns"><button class="btn verde" onclick="partilhar(\''+x.id+'\')">Partilhar no WhatsApp</button>'+
-    (S.d.admin?'<button class="btn sec" onclick="ir(\'editarMissa\',{id:\''+x.id+'\'})">Escolher músicas</button><button class="btn perigo" onclick="apaga(\'missa\',\''+x.id+'\')">Apagar</button>':'')+'</div></div></div>';
+    (ED()?'<button class="btn sec" onclick="ir(\'editarMissa\',{id:\''+x.id+'\'})">Escolher músicas</button>':'')+(S.d.admin?'<button class="btn perigo" onclick="apaga(\'missa\',\''+x.id+'\')">Apagar</button>':'')+'</div></div></div>';
   return h;
 };
 function sugDaMissa(x){
@@ -990,7 +1009,7 @@ function minhasTarefas(){
   return r.sort(function(x,y){return (x.a.inicio||'9')<(y.a.inicio||'9')?-1:1;});
 }
 var MESES_L=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-var PRINCIPAL0=['Janeiras (fins de semana)','Carnaval','Dia do Pai','Páscoa Jovem','Dia da Mãe / Mês de Maria','Santos Populares','Atividade de verão','Férias','Peregrinação JAM','Halloween','Magusto','Natal'];
+var PRINCIPAL0=['Janeiras (fins de semana)','Carnaval','Dia do Pai','Páscoa Jovem','Aniversário da JAM','Santos Populares','Atividade de verão','Férias','Peregrinação JAM','Halloween','Retiro de Natal','Natal'];
 function principal(m){ var c=String(S.d.principais||'').split('\n'); return (c[m-1]&&c[m-1].trim())||PRINCIPAL0[m-1]; }
 function anoDe(a){ return a.inicio?String(a.inicio).slice(0,4):String(a.ano||''); }
 function mesDe(a){ return a.inicio?+String(a.inicio).slice(5,7):(+a.mes||0); }
@@ -1042,7 +1061,7 @@ function presencas(a){
 function itemAtividade(a){
   var d=a.inicio?dt(a.inicio):null, nt=(a.tarefas||[]).length, nf=(a.tarefas||[]).filter(function(t){return t.f;}).length, r=respTexto(a);
   return '<div class="item" onclick="ir(\'atividade\',{id:\''+a.id+'\'})"><div class="data" style="background:'+(d?'var(--petroleo)':'#8A97AB')+'"><b>'+(d?d.getDate():'?')+'</b><span>'+(d?MESES[d.getMonth()]:a.mes?MESES[a.mes-1]:a.ano)+'</span></div>'+
-    '<div class="meio"><div class="nome">'+esc(a.titulo)+'</div><div class="mut peq">'+esc([d?'':'data por marcar',horaTxt(a),a.categoria,a.local].filter(String).join(' · ')||'—')+(r?' · '+esc(r):'')+(nt?' · tarefas '+nf+'/'+nt:'')+(sond(a)&&(a.fim||a.inicio)>=S.d.hoje?' · '+(resposta(a.id)?'vais: '+RESP[resposta(a.id)]:'<b style="color:#A61E25">responde se vais</b>'):'')+'</div></div><span class="estado '+(aDecorrer(a)?'final':esc(a.estado))+'">'+esc(estadoAt(a))+'</span></div>';
+    '<div class="meio"><div class="nome">'+esc(a.titulo)+'</div><div class="mut peq">'+esc([d?'':'data por marcar',horaTxt(a),(a.publico&&a.publico!=='todos')?PUBL[a.publico]:'',a.categoria,a.local].filter(String).join(' · ')||'—')+(r?' · '+esc(r):'')+(nt?' · tarefas '+nf+'/'+nt:'')+(sond(a)&&(a.fim||a.inicio)>=S.d.hoje?' · '+(resposta(a.id)?'vais: '+RESP[resposta(a.id)]:'<b style="color:#A61E25">responde se vais</b>'):'')+'</div></div><span class="estado '+(aDecorrer(a)?'final':esc(a.estado))+'">'+esc(estadoAt(a))+'</span></div>';
 }
 VISTAS.atividades = function(){
   var d=S.d, hA=String(d.hoje).slice(0,4), hM=+String(d.hoje).slice(5,7), anos={}; anos[hA]=1; if(hM===12) anos[+hA+1]=1;
@@ -1062,13 +1081,11 @@ VISTAS.atividades = function(){
   if(ini>1) h+='<button class="btn sec mini" style="margin:8px auto;display:block" onclick="S.verMesesAnt=true;render()">Ver meses anteriores'+(ant?' ('+ant+')':'')+'</button>';
   for(var m=ini;m<=12;m++){
     var am=l.filter(function(a){return mesDe(a)===m;});
-    var mi=cat?[]:d.missas.filter(function(x){return x.data.slice(0,4)===S.ano&&+x.data.slice(5,7)===m;}).sort(function(a,b){return a.data<b.data?-1:1;});
     var atual=(S.ano===hA&&m===hM);
     h+='<div class="mesC'+(atual?' atual':'')+'"><div class="mesT"><b>'+MESES_L[m-1]+'</b><span class="mut peq">'+esc(principal(m))+'</span></div>'+
-      (am.length?am.map(itemAtividade).join(''):'<div class="mut peq" style="padding:4px 2px">Nada marcado.</div>')+
-      (mi.length?'<div class="mut peq" style="padding:6px 2px 0">Missas: '+mi.map(function(x){ var t=(dt(x.data)||new Date()).getDate()+(x.tipo==='jam'?' (JAM)':''); return d.admin?'<a href="#" onclick="ir(\'missa\',{id:\''+x.id+'\'});return false" style="color:inherit">'+t+'</a>':t; }).join(', ')+'</div>':'')+'</div>';
+      (am.length?am.map(itemAtividade).join(''):'<div class="mut peq" style="padding:4px 2px">Nada marcado.</div>')+'</div>';
   }
-  if(d.admin) h+='<button class="fab" onclick="ir(\'editarAtividade\',{})">+</button>';
+  if(podeCriarAt()) h+='<button class="fab" onclick="ir(\'editarAtividade\',{})">+</button>';
   return h+'</div>';
 };
 VISTAS.atividade = function(){
@@ -1078,31 +1095,47 @@ VISTAS.atividade = function(){
   h+='<div class="pag"><div class="cartao"><div class="grelha">'+
     '<div><div class="mut peq">Categoria</div><b>'+esc(a.categoria||'—')+'</b></div><div><div class="mut peq">Estado</div><span class="estado '+(aDecorrer(a)?'final':esc(a.estado))+'">'+esc(estadoAt(a)||'—')+'</span></div>'+
     '<div><div class="mut peq">Local</div><b>'+esc(a.local||'—')+'</b></div><div><div class="mut peq">Hora</div><b>'+esc(horaTxt(a)||'—')+'</b></div>'+
+    '<div><div class="mut peq">Para quem</div><b>'+esc(PUBL[a.publico||'todos'])+'</b></div>'+
     (S.d.admin?'<div><div class="mut peq">Orçamento</div><b>'+(a.orcamento?esc(a.orcamento)+' €':'—')+'</b></div>':'')+'</div>'+
     (a.notas?'<p style="white-space:pre-wrap">'+esc(a.notas)+'</p>':'')+'</div>';
   if(sond(a)) h+=presencas(a);
+  if(a.presentes && a.inicio && a.inicio<=S.d.hoje && a.estado!=='cancelada') h+=quemFoi(a);
   h+='<div class="cartao"><h3>Responsáveis</h3>'+(rs.length?'<div class="pessoas">'+rs.map(function(id){ var p=pessoa(id); return p?'<span class="linha" style="gap:6px;background:#F4F6FB;border-radius:999px;padding:3px 10px 3px 3px">'+avatar(p).replace('class="av"','class="av" style="width:28px;height:28px;font-size:11px"')+'<span class="peq" style="font-weight:600">'+esc(p.nome)+'</span></span>':''; }).join('')+'</div>'
     :(a.responsavel?'<b>'+esc(a.responsavel)+'</b>':'<div class="vazio" style="padding:8px">Ainda sem responsáveis.</div>'))+'</div>';
   var ts=a.tarefas||[];
   h+='<div class="cartao"><h3>Tarefas</h3>'+(ts.length?ts.map(function(t,i){ var pode=S.d.admin||t.m===S.d.eu.id;
     return '<div class="tarefa'+(t.f?' feita':'')+'"><input type="checkbox" '+(t.f?'checked':'')+(pode?'':' disabled')+' onchange="marcaTarefa(\''+a.id+'\','+i+',this.checked)"><div style="flex:1"><div class="tt">'+esc(t.t)+'</div><div class="mut peq">'+esc(nomeDe(t.m)||'Sem responsável')+'</div></div></div>'; }).join('')
     :'<div class="vazio" style="padding:8px">Sem tarefas.</div>')+'</div>';
-  if(S.d.admin) h+='<div class="btns"><button class="btn sec" onclick="ir(\'editarAtividade\',{id:\''+a.id+'\'})">Editar</button><button class="btn perigo" onclick="apaga(\'atividade\',\''+a.id+'\')">Apagar</button></div>';
+  if(podeEditarAt(a)) h+='<div class="btns">'+'<button class="btn sec" onclick="ir(\'editarAtividade\',{id:\''+a.id+'\'})">Editar</button>'+(S.d.admin?'<button class="btn perigo" onclick="apaga(\'atividade\',\''+a.id+'\')">Apagar</button>':'')+'</div>';
   return h+'</div>';
 };
+/* v22: presencas confirmadas no dia (admin ou responsavel). Vem preenchido com quem disse Sim. */
+function paraQuem(a,p){ var pb=a.publico||'todos'; if(pb==='todos'||!p.seccao) return true; return (pb==='juvenis'&&p.seccao==='juvenil')||(pb==='jovens'&&p.seccao==='jovem'); }
+function quemFoi(a){
+  var ja=a.presentes.length>0, sel=ja?a.presentes:(S.d.respostas||[]).filter(function(r){return r.a===a.id&&r.r==='sim';}).map(function(r){return r.m;});
+  var G=(S.d.grupoLista||[]).filter(function(p){return paraQuem(a,p);}).sort(function(x,y){return x.nome.localeCompare(y.nome,'pt');});
+  return '<div class="cartao"><h3>Quem foi · '+(ja?a.presentes.length:'por confirmar')+'</h3><div class="mut peq" style="margin:-6px 0 8px">'+(ja?'Presenças confirmadas. Podes corrigir.':'Já vem marcado quem disse Sim. Confirma e guarda.')+'</div>'+
+    '<details'+(ja?'':' open')+'><summary class="peq" style="cursor:pointer;margin-bottom:6px">Ver lista ('+G.length+')</summary>'+G.map(function(p){ return '<label class="tarefa" style="cursor:pointer"><input type="checkbox" class="pres" value="'+p.id+'" '+(sel.indexOf(p.id)>=0?'checked':'')+'><div style="flex:1">'+esc(p.nome)+'</div></label>'; }).join('')+
+    '<div class="btns"><button class="btn mini" onclick="gravaPresentes(\''+a.id+'\')">Guardar presenças</button></div></details></div>';
+}
+function gravaPresentes(id){
+  var ids=[].map.call(document.querySelectorAll('.pres:checked'),function(e){return e.value;});
+  gravar('marcarPresencas',[S.tk,id,ids],function(){ var a=S.d.atividades.filter(function(x){return x.id===id;})[0]; if(a) a.presentes=ids; },function(n){ toast(n+' presença'+(n===1?'':'s')+' guardada'+(n===1?'':'s')); });
+}
 function marcaTarefa(id,i,f){
   gravar('marcarTarefa',[S.tk,id,i,f],function(){ var a=S.d.atividades.filter(function(x){return x.id===id;})[0]; if(a&&a.tarefas[i]) a.tarefas[i].f=f?1:0; },function(){ toast(f?'Tarefa feita':'Tarefa por fazer'); });
 }
 VISTAS.editarAtividade = function(){
   S.editar=true;
   if(!S.rasA || S.rasA._id!==(S.p.id||'novo')){
-    var a0=S.p.id?S.d.atividades.filter(function(x){return x.id===S.p.id;})[0]:{titulo:'',categoria:'',inicio:(S.ano===String(S.d.hoje).slice(0,4)?S.d.hoje:S.ano+'-01-01'),fim:'',estado:'planeada',local:'',responsavel:'',notas:'',orcamento:'',responsaveis:[],tarefas:[]};
+    var a0=S.p.id?S.d.atividades.filter(function(x){return x.id===S.p.id;})[0]:{publico:ED()?'todos':'juvenis',titulo:'',categoria:'',inicio:(S.ano===String(S.d.hoje).slice(0,4)?S.d.hoje:S.ano+'-01-01'),fim:'',estado:'planeada',local:'',responsavel:'',notas:'',orcamento:'',responsaveis:[],tarefas:[]};
     S.rasA=JSON.parse(JSON.stringify(a0)); S.rasA._id=S.p.id||'novo'; S.rasA._pm=!!(S.p.id&&!S.rasA.inicio); S.rasA.responsaveis=S.rasA.responsaveis||[]; S.rasA.tarefas=S.rasA.tarefas||[];
   }
   var a=S.rasA, G=(S.d.grupoLista||[]).slice().sort(function(x,y){return x.nome.localeCompare(y.nome,'pt');});
   var h=hero('azul', S.p.id?'Editar atividade':'Nova atividade', '', S.p.id?"ir('atividade',{id:'"+S.p.id+"'})":"ir('atividades')");
   var cats=categorias(); if(a.categoria && cats.indexOf(a.categoria)<0) cats=cats.concat([a.categoria]);
   h+='<div class="pag"><div class="cartao"><label style="margin-top:0">Título</label><input id="aT" class="campo" value="'+esc(a.titulo)+'" onchange="S.rasA.titulo=this.value">'+
+    '<label>Para quem</label><select id="aPub" class="campo" '+(ED()?'':'disabled')+' onchange="S.rasA.publico=this.value">'+['todos','juvenis','jovens'].map(function(k){return '<option value="'+k+'" '+((a.publico||'todos')===k?'selected':'')+'>'+PUBL[k]+'</option>';}).join('')+'</select>'+
     '<label>Categoria</label><select id="aCat" class="campo" onchange="S.rasA.categoria=this.value"><option value="">Escolher…</option>'+cats.map(function(c){return '<option '+(c===a.categoria?'selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select>'+
     '<label style="display:flex;gap:8px;align-items:center;color:var(--texto);font-weight:500;margin-top:14px"><input type="checkbox" id="aPM" '+(a._pm?'checked':'')+' onchange="maisCampo(\'_pm\',this.checked)"> Data ainda por marcar</label>'+
     (a._pm?'<div class="dois"><div><label>Ano</label><select id="aAno" class="campo">'+[0,1,2].map(function(k){ var y=+String(S.d.hoje).slice(0,4)+k; return '<option '+(String(y)===String(a.ano)?'selected':'')+'>'+y+'</option>'; }).join('')+'</select></div><div><label>Mês (se souberes)</label><select id="aMes" class="campo"><option value="">Não sei</option>'+MESES_L.map(function(m,i){return '<option value="'+(i+1)+'" '+(+a.mes===i+1?'selected':'')+'>'+m+'</option>';}).join('')+'</select></div></div>':
@@ -1113,7 +1146,7 @@ VISTAS.editarAtividade = function(){
     '<label style="display:flex;gap:8px;align-items:center;color:var(--texto);font-weight:500;margin-top:14px"><input type="checkbox" id="aD" '+(a.destaque?'checked':'')+' onchange="S.rasA.destaque=this.checked"> Destacar no Início: "Reserva já a data"</label>'+
     '<div class="dois"><div><label>Local</label><input id="aL" class="campo" value="'+esc(a.local)+'" onchange="S.rasA.local=this.value"></div>'+
     '<div><label>Estado</label><select id="aE" class="campo" onchange="S.rasA.estado=this.value">'+['planeada','confirmada','feita','cancelada'].map(function(x){return '<option '+(x===a.estado?'selected':'')+'>'+x+'</option>';}).join('')+'</select></div></div>'+
-    '<label>Orçamento (€), só admins</label><input id="aO" class="campo" inputmode="decimal" value="'+esc(a.orcamento)+'" onchange="S.rasA.orcamento=this.value">'+
+    (S.d.admin?'<label>Orçamento (€), só admins</label><input id="aO" class="campo" inputmode="decimal" value="'+esc(a.orcamento||'')+'" onchange="S.rasA.orcamento=this.value">':'')+
     '<label>Notas</label><textarea id="aN" class="campo" onchange="S.rasA.notas=this.value">'+esc(a.notas)+'</textarea></div>';
   h+='<div class="cartao"><h3>Responsáveis</h3><p class="mut peq" style="margin:-6px 0 8px">Toca nos membros que preparam esta atividade.</p><div class="chips" style="flex-wrap:wrap">'+G.map(function(p){ var on=a.responsaveis.indexOf(p.id)>=0;
     return '<button type="button" class="chip'+(on?' on':'')+'" style="'+(on?'background:var(--coral)':'')+'" onclick="alternaResp(\''+p.id+'\')">'+esc(p.nome)+'</button>'; }).join('')+'</div></div>';
@@ -1130,9 +1163,9 @@ function alternaResp(id){ var l=S.rasA.responsaveis, i=l.indexOf(id); if(i>=0) l
 function gravaAtividade(){
   var a=S.rasA;
   ['aT','aI','aF','aL','aO','aN'].forEach(function(k){ var e=$('#'+k); if(e) a[{aT:'titulo',aI:'inicio',aF:'fim',aL:'local',aO:'orcamento',aN:'notas'}[k]]=e.value; });
-  a.categoria=$('#aCat').value; a.estado=$('#aE').value; a.hora=$('#aH')?$('#aH').value:''; a.horaFim=$('#aHF')?$('#aHF').value:''; if(!$('#aF')) a.fim=a.inicio; a.sondagem=true; a.destaque=$('#aD').checked;
+  a.categoria=$('#aCat').value; a.publico=ED()?$('#aPub').value:'juvenis'; a.estado=$('#aE').value; a.hora=$('#aH')?$('#aH').value:''; a.horaFim=$('#aHF')?$('#aHF').value:''; if(!$('#aF')) a.fim=a.inicio; a.sondagem=true; a.destaque=$('#aD').checked;
   if(a._pm){ a.ano=$('#aAno').value; a.mes=$('#aMes').value; a.inicio=''; a.fim=''; a.hora=''; a.horaFim=''; } else { a.mes=''; if(!/^\d{4}-\d{2}-\d{2}$/.test(a.inicio||'')) return toast('Falta a data (ou marca "Data ainda por marcar").'); }
-  var o={id:S.p.id||'',ano:a._pm?a.ano:String(a.inicio||'').slice(0,4),mes:a._pm?(+a.mes||0):0,destaque:!!a.destaque,titulo:a.titulo,categoria:a.categoria,inicio:a.inicio,fim:a.fim,local:a.local,responsavel:a.responsavel||'',
+  var o={id:S.p.id||'',publico:a.publico||'todos',ano:a._pm?a.ano:String(a.inicio||'').slice(0,4),mes:a._pm?(+a.mes||0):0,destaque:!!a.destaque,titulo:a.titulo,categoria:a.categoria,inicio:a.inicio,fim:a.fim,local:a.local,responsavel:a.responsavel||'',
     estado:a.estado,orcamento:a.orcamento,notas:a.notas,responsaveis:a.responsaveis,hora:a.hora||'',horaFim:a.horaFim||'',sondagem:!!a.sondagem,tarefas:a.tarefas.filter(function(t){return String(t.t||'').trim();})};
   if(!String(o.titulo||'').trim()) return toast('Falta o título.');
   var lid=o.id||tmpId();
@@ -1157,11 +1190,11 @@ function apaga(tipo,id){
 /* ---------- Admin ---------- */
 VISTAS.admin = function(){
   if(!S.d.admin) return VISTAS.inicio();
-  var d=S.d, aba=S.aba||'pedidos', pend=d.membros.filter(function(m){return m.estado==='pendente';});
-  var abas=[['pedidos',' Pedidos'+(pend.length?' ('+pend.length+')':'')],['membros',' Membros'],['stats',' Estatísticas'],['falta','Em falta ('+d.musicas.filter(function(m){return !m.temTexto;}).length+')'],['lixo',' Lixo'+((d.lixo||[]).length?' ('+d.lixo.length+')':'')],['mais',' Mais']];
+  var d=S.d, aba=S.aba||'stats', pend=d.membros.filter(function(m){return m.estado==='pendente';});
+  var abas=[['stats',' Estatísticas'],['pedidos',' Pedidos'+(pend.length?' ('+pend.length+')':'')],['membros',' Membros'],['falta','Em falta ('+d.musicas.filter(function(m){return !m.temTexto;}).length+')'],['lixo',' Lixo'+((d.lixo||[]).length?' ('+d.lixo.length+')':'')],['mais',' Mais']];
   var h=hero('', 'Admin ', 'Só os admins veem esta área ');
   h+='<div class="pag"><div class="seg">'+abas.map(function(a){return '<button class="'+(aba===a[0]?'on':'')+'" onclick="S.aba=\''+a[0]+'\';render()">'+a[1]+'</button>';}).join('')+'</div>';
-  h+=(ABAS[aba]||ABAS.pedidos)();
+  h+=(ABAS[aba]||ABAS.stats)();
   return h+'</div>';
 };
 var ABAS={};
@@ -1175,16 +1208,18 @@ ABAS.membros=function(){
   var l=S.d.membros.filter(function(m){return m.estado!=='pendente';}).sort(function(a,b){return a.nome.localeCompare(b.nome,'pt');});
   var h='<div class="cartao"><h3>Adicionar membro</h3><div class="dois"><div><label>Nome</label><input id="nmNome" class="campo"></div>'+
     '<div><label>Telemóvel</label><input id="nmTel" class="campo" inputmode="tel"></div></div>'+
-    '<label style="display:flex;align-items:center;gap:8px;color:var(--texto);font-weight:500"><input type="checkbox" id="nmAdmin"> É admin</label>'+
+    '<div class="dois"><div><label>Nível</label><select id="nmPapel" class="campo"><option value="membro">Membro</option><option value="direcao">Direção</option><option value="admin">Admin</option></select></div>'+
+    '<div><label>Secção</label><select id="nmSec" class="campo"><option value="">Por definir</option><option value="juvenil">Juvenil</option><option value="jovem">Jovem</option></select></div></div>'+
     '<div class="btns"><button class="btn" onclick="novoMembro()">Adicionar</button></div></div>';
   h+='<div class="cartao"><h3>Membros ('+l.length+')</h3>'+l.map(function(m){
     var eu=m.id===S.d.eu.id, adm=m.papel==='admin', id="'"+m.id+"'";
     return '<div style="padding:12px 0;border-bottom:1px solid var(--linha)"><b class="toca" style="color:var(--coral)" onclick="ir(\'perfil\',{id:\''+m.id+'\'})">'+esc(m.nome)+'</b> '+
-      (adm?'<span class="tag" style="background:var(--coral)">admin</span>':'<span class="tag" style="background:var(--suave)">membro</span>')+(eu?' <span class="mut peq">(tu)</span>':'')+
+      (adm?'<span class="tag" style="background:var(--coral)">admin</span>':m.papel==='direcao'?'<span class="tag" style="background:var(--azul,#3d55b4)">direção</span>':'<span class="tag" style="background:var(--suave)">membro</span>')+(m.seccao?' <span class="tag" style="background:var(--amarelo);color:var(--noite)">'+SECC[m.seccao]+'</span>':'')+(eu?' <span class="mut peq">(tu)</span>':'')+
       '<div class="mut peq">'+esc(m.telefone)+' · <span class="estado '+esc(m.estado)+'">'+esc(m.estado)+'</span>'+(adm?' · PIN '+(m.temPin?'definido':'por definir'):'')+'</div>'+
+      '<div class="dois" style="margin-top:8px">'+(eu?'<div></div>':'<div><select class="campo" onchange="membro('+id+',{papel:this.value})">'+[['membro','Membro'],['direcao','Direção'],['admin','Admin']].map(function(o){return '<option value="'+o[0]+'" '+((m.papel||'membro')===o[0]?'selected':'')+'>Nível: '+o[1]+'</option>';}).join('')+'</select></div>')+
+        '<div><select class="campo" onchange="membro('+id+',{seccao:this.value})">'+[['','Secção: por definir'],['juvenil','Secção: Juvenil'],['jovem','Secção: Jovem']].map(function(o){return '<option value="'+o[0]+'" '+((m.seccao||'')===o[0]?'selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div></div>'+
       (eu?'':'<div class="btns" style="margin-top:8px">'+
-        (adm?'<button class="btn sec mini" onclick="membro('+id+',{papel:\'membro\'})">Tirar admin</button><button class="btn sec mini" onclick="membro('+id+',{limparPin:true})">Repor PIN</button>'
-            :'<button class="btn azul mini" onclick="membro('+id+',{papel:\'admin\'})">Tornar admin</button>')+
+        (adm?'<button class="btn sec mini" onclick="membro('+id+',{limparPin:true})">Repor PIN</button>':'')+
         (m.estado==='aprovado'?'<button class="btn sec mini" onclick="membro('+id+',{estado:\'recusado\'})">Bloquear</button>'
             :'<button class="btn sec mini" onclick="membro('+id+',{estado:\'aprovado\'})">Aprovar</button>')+
         '<button class="btn perigo mini" onclick="removerM('+id+')">Remover</button></div>')+'</div>';
@@ -1192,7 +1227,7 @@ ABAS.membros=function(){
   return h;
 };
 function novoMembro(){
-  var o={nome:$('#nmNome').value.trim(),telefone:$('#nmTel').value.trim(),papel:$('#nmAdmin').checked?'admin':'membro',estado:'aprovado'};
+  var o={nome:$('#nmNome').value.trim(),telefone:$('#nmTel').value.trim(),papel:$('#nmPapel').value,seccao:$('#nmSec').value,estado:'aprovado'};
   if(!o.nome||!o.telefone) return toast('Falta o nome ou o telemóvel.');
   gravar('guardarMembro',[S.tk,o],null,function(){ toast('Membro adicionado'); });
 }
@@ -1200,7 +1235,7 @@ function removerM(id){
   var m=(S.d.membros||[]).filter(function(x){return x.id===id;})[0];
   toast('Remover '+(m?m.nome:'este membro')+'?','Remover',function(){ gravar('removerMembro',[S.tk,id],function(){ S.d.membros=S.d.membros.filter(function(x){return x.id!==id;}); S.d.grupoLista=(S.d.grupoLista||[]).filter(function(x){return x.id!==id;}); },function(){ toast('Removido'); }); });
 }
-function membro(id,o){ o.id=id; gravar('guardarMembro',[S.tk,o],function(){ (S.d.membros||[]).forEach(function(m){ if(m.id===id){ if(o.papel) m.papel=o.papel; if(o.estado) m.estado=o.estado; } }); },function(){ toast('Feito'); }); }
+function membro(id,o){ o.id=id; gravar('guardarMembro',[S.tk,o],function(){ (S.d.membros||[]).concat(S.d.grupoLista||[]).forEach(function(m){ if(m.id===id){ if(o.papel) m.papel=o.papel; if(o.estado) m.estado=o.estado; if(o.seccao!==undefined) m.seccao=o.seccao; } }); },function(){ toast('Feito'); }); }
 ABAS.stats=function(){
   var d=S.d, ms=d.musicas;
   var top=ms.filter(function(m){return m.vezes>0;}).sort(function(a,b){return b.vezes-a.vezes;}).slice(0,10), mx=top.length?top[0].vezes:1;
@@ -1215,6 +1250,9 @@ ABAS.stats=function(){
     '<div class="num"><span class="mut peq">Membros</span><b>'+d.membros.filter(function(m){return m.estado==='aprovado';}).length+'</b></div></div>';
   h+='<div class="cartao"><h3> Mais cantadas</h3>'+(top.length?top.map(function(m){ return '<div class="bar"><span class="n">'+esc(m.nome)+'</span><span class="b"><i style="width:'+(m.vezes/mx*100)+'%"></i></span><span class="v">'+m.vezes+'</span></div>'; }).join(''):'<div class="vazio">Sem dados</div>')+
     '<p class="mut"> <b>'+nunca+'</b> músicas nunca foram cantadas nas missas registadas.</p></div>';
+  var part={}, nAt=0; d.atividades.forEach(function(a){ if(a.inicio>='2027-01-01'&&a.presentes&&a.presentes.length){ nAt++; a.presentes.forEach(function(id){ part[id]=(part[id]||0)+1; }); } });
+  var pl=Object.keys(part).map(function(id){return {n:nomeDe(id)||'?',v:part[id]};}).sort(function(x,y){return y.v-x.v||x.n.localeCompare(y.n,'pt');}), mxP=pl.length?pl[0].v:1;
+  h+='<div class="cartao"><h3>Participações nas atividades</h3><p class="mut peq">Presenças confirmadas no dia, desde janeiro de 2027'+(nAt?' · '+nAt+' atividade'+(nAt>1?'s':''):'')+'.</p>'+(pl.length?'<details><summary class="peq" style="cursor:pointer">Ver por pessoa ('+pl.length+')</summary>'+pl.map(function(x){ return '<div class="bar"><span class="n">'+esc(x.n)+'</span><span class="b"><i style="width:'+(x.v/mxP*100)+'%"></i></span><span class="v">'+x.v+'</span></div>'; }).join('')+'</details>':'<div class="vazio">Começa a contar em janeiro de 2027.</div>')+'</div>';
   h+='<div class="cartao"><h3> Missas por ano</h3>'+anos.map(function(a){ return '<div class="bar"><span class="n">'+a+'</span><span class="b"><i style="width:'+(porAno[a]/mxA*100)+'%;background:linear-gradient(90deg,var(--roxo),#F15BB5)"></i></span><span class="v">'+porAno[a]+'</span></div>'; }).join('')+'</div>';
   h+='<div class="cartao"><h3> Variedade por momento</h3><p class="mut peq">Quantas músicas diferentes já usámos em cada momento</p>'+d.momentos.filter(function(m){return porMom[m];}).map(function(m){ var n=Object.keys(porMom[m]).length;
     return '<div class="bar"><span class="n">'+ico(m)+' '+esc(m)+'</span><span class="b"><i style="width:'+Math.min(100,n*5)+'%;background:'+cor(m)+'"></i></span><span class="v">'+n+'</span></div>'; }).join('')+'</div>';
@@ -1351,20 +1389,22 @@ VISTAS.grupo = function(){
   var eu=pessoa(S.d.eu.id);
   h+='<div class="pag">';
   var mp=S.d.meus||{}, iaE=idade(mp.nascimento), faltaEE=iaE!=null&&iaE<18&&(!mp.eeNome||!mp.eeTel);
+  h+='<div class="grelha" style="margin-top:10px"><button class="btn" onclick="ir(\'historia\')">A nossa história</button><button class="btn" onclick="'+(S.d.estatutos?'ir(\'estatutos\')':'toast(\'Os estatutos ainda não foram colocados.\')')+'">Estatutos</button></div>';
   if(eu) h+='<div class="item" onclick="ir(\''+(faltaEE?'editarPerfil':'perfil')+'\',{id:\''+eu.id+'\'})" style="border:2px solid var(--amarelo)">'+avatar(eu)+'<div class="meio"><div class="nome">O meu perfil</div><div class="mut peq">'+(faltaEE?'<b style="color:#A61E25">Falta o contacto do encarregado de educação</b>':(eu.temFoto?'Foto, percurso e contactos':'Põe a tua foto e o teu percurso'))+'</div></div><span>›</span></div>';
-  h+='<div class="grelha" style="margin-top:10px"><button class="btn sec" onclick="ir(\'historia\')">A nossa história</button><button class="btn sec" onclick="'+(S.d.estatutos?'ir(\'estatutos\')':'toast(\'Os estatutos ainda não foram colocados.\')')+'">Estatutos</button></div>';
   h+='<div class="pesq" style="margin-top:10px"><input id="gq" placeholder="Procurar membro…" value="'+esc(S.gq||'')+'" oninput="S.gq=this.value;filtraGrupo()"></div>';
-  h+='<select class="campo" style="margin-top:10px" onchange="S.fGrupo=this.value;render()">'+[['todos','Todos'],['jam','JAMistas'],['pre','Pré-JAMistas'],['dir','Direção']].map(function(c){
+  h+='<select class="campo" style="margin-top:10px" onchange="S.fGrupo=this.value;render()">'+[['todos','Todos'],['juv','Juvenis'],['jov','Jovens'],['jam','JAMistas'],['pre','Pré-JAMistas'],['dir','Direção']].map(function(c){
     return '<option value="'+c[0]+'" '+(f===c[0]?'selected':'')+'>'+c[1]+'</option>'; }).join('')+'</select>';
   var l=L.filter(function(p){
     if(p.id===S.d.eu.id) return false;
+    if(f==='juv') return p.seccao==='juvenil';
+    if(f==='jov') return p.seccao==='jovem';
     if(f==='jam') return eJAMista(p.id);
     if(f==='pre') return !eJAMista(p.id);
     if(f==='dir') return cargoAtual(p.id).some(function(c){return DIRECAO.indexOf(c)>=0;});
     return true; });
   h+=l.length?l.map(function(p){ var c=cargoAtual(p.id), t=p.telefone?'<a class="tel" href="tel:'+esc(p.telefone)+'" onclick="event.stopPropagation()">'+esc(fmtTel(p.telefone))+'</a>':'';
     var sub=[t].concat(c.length?[esc(c.join(' · '))]:[]).filter(String).join(' · ');
-    return '<div class="item gm" data-n="'+esc(norm(p.nome+' '+(p.telefone||'')))+'" onclick="ir(\'perfil\',{id:\''+p.id+'\'})">'+avatar(p)+'<div class="meio"><div class="nome">'+esc(p.nome)+'</div></div><span>›</span></div>'; }).join('')+'<div class="vazio" id="gVazio" style="display:none">Ninguém com esse nome.</div>'
+    return '<div class="item gm" data-n="'+esc(norm(p.nome+' '+(p.telefone||'')))+'" onclick="ir(\'perfil\',{id:\''+p.id+'\'})">'+avatar(p)+'<div class="meio"><div class="nome">'+esc(p.nome)+'</div>'+(p.seccao?'<div class="mut peq">'+SECC[p.seccao]+'</div>':'')+'</div><span>›</span></div>'; }).join('')+'<div class="vazio" id="gVazio" style="display:none">Ninguém com esse nome.</div>'
     :'<div class="vazio">Ninguém neste filtro.</div>';
   if(S.gq) S.aposRender0=filtraGrupo;
   return h+'</div>';

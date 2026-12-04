@@ -348,7 +348,7 @@ function sairLocal(){ S.presOk=false; S.dadosFrescos=false; S.respSessao={}; var
 function sairTudo(){ var t=S.tk; guarda('jam_nome',null); guarda('jam_tel',null); sairLocal(); if(t) google.script.run.sair(t); }
 
 function entTopo(sub){
-  return '<div class="ent-topo"><img src="'+LOGO+'" alt="JAM"><h1>JAM · Geraz do Lima</h1><div class="sub">'+(sub||'Grupo de jovens')+'</div><span class="faixa">Músicas · Missas · Atividades</span></div>';
+  return '<div class="ent-topo"><img src="'+LOGO+'" alt="JAM"><h1>JAM · Geraz do Lima</h1><div class="sub">'+(sub||'Grupo de jovens')+'</div></div>';
 }
 function ecraEntrar(extra){
   extra = extra || {};

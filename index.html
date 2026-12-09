@@ -363,9 +363,8 @@ function ecraEntrar(extra){
       '<h3 style="justify-content:center;margin-bottom:6px">Bem-vindo à JAM</h3><p class="mut peq" style="text-align:center;margin:0 0 14px">Entra com o teu telemóvel.</p>'+
       '<button class="btn larga" onclick="ecraEntrar({modo:\'entrar\'})">Entrar</button>'+
       '<button class="btn amar larga" style="margin-top:10px" onclick="ecraEntrar({modo:\'pedir\'})">Pedir acesso</button>'+
-      '<button class="btn sec larga" style="margin-top:10px" onclick="ecraConvidado()">Conhecer a JAM</button>'+
-      '<button class="ligacao" style="display:block;margin:12px auto 0" onclick="ecraEntrar({modo:\'pais\'})">Sou pai/mãe de um membro menor</button></div>'+
-      '<div class="cartao" style="text-align:center"><div class="mut peq">Primeira vez? Pede acesso. Um admin aprova e depois entras com o teu telemóvel. Só queres saber mais? Carrega em "Conhecer a JAM".</div></div></div></div>';
+      '<div class="grelha" style="margin-top:14px"><button class="btn sec" onclick="ecraEntrar({modo:\'pais\'})">Sou pai/mãe</button><button class="btn sec" onclick="ecraConvidado()">Convidado</button></div></div>'+
+      '<div class="cartao">'+[['Entrar','já tens acesso: entra com o teu telemóvel.'],['Pedir acesso','primeira vez? Pedes, um admin aprova e depois entras.'],['Sou pai/mãe','acompanhas as atividades do teu filho ou filha menor.'],['Convidado','conheces a JAM sem conta.']].map(function(x){ return '<div class="peq" style="padding:5px 0;border-bottom:1px solid var(--linha)"><b>'+x[0]+'</b> <span class="mut">· '+x[1]+'</span></div>'; }).join('')+'</div></div></div>';
     return;
   }
   var pais = extra.modo==='pais', pedir = extra.modo==='pedir'||pais;
@@ -374,6 +373,7 @@ function ecraEntrar(extra){
     (pedir?'<label style="margin-top:0">'+(pais?'O teu nome (pai/mãe ou encarregado)':'O teu nome')+'</label><input id="eNome" class="campo" autocomplete="name" placeholder="Primeiro e último nome" value="'+esc(extra.nome||le('jam_nome')||'')+'">':'')+
     '<label'+(pedir?'':' style="margin-top:0"')+'>'+(pais?'O teu telemóvel':'Telemóvel')+'</label><input id="eTel" class="campo" inputmode="tel" autocomplete="tel" value="'+esc(extra.tel||le('jam_tel')||'')+'">'+
     (pais?'<label>Nome do teu filho ou filha</label><input id="eFilho" class="campo" value="'+esc(extra.filho||'')+'">':'')+
+    (pedir&&!pais?'<label>Estás nos</label><div class="grelha" id="eSecB"><button type="button" class="btn sec" data-s="juvenil" onclick="escSec(this)">Juvenis</button><button type="button" class="btn sec" data-s="jovem" onclick="escSec(this)">Jovens</button></div><input type="hidden" id="eSec" value="'+esc(extra.sec||'')+'">':'')+
     (extra.pin ? '<label>'+(extra.definir?'Cria o teu PIN de admin (4 números)':'PIN de admin')+'</label><input id="ePin" class="campo" inputmode="numeric" maxlength="4" type="password">' : '')+
     '<div id="eErro" style="color:#B4232A;font-weight:600;margin-top:10px">'+esc(extra.erro||'')+'</div>'+
     '<button class="btn larga" style="margin-top:12px" onclick="entrar(\''+(pais?'pais':pedir?'pedir':'entrar')+'\')">'+(pedir?'Enviar pedido':'Entrar')+'</button>'+
@@ -381,24 +381,27 @@ function ecraEntrar(extra){
     (extra.jaExiste?'<button class="btn amar larga" style="margin-top:10px" onclick="ecraEntrar({modo:\'entrar\',tel:\''+esc(extra.tel||'')+'\'})">Entrar</button>':'')+
     '<button class="ligacao" onclick="ecraEntrar()">← Voltar</button></div></div></div>';
   var pin=$('#ePin'); if(pin) pin.focus();
+  if(extra.sec){ var bs=document.querySelector('#eSecB [data-s="'+extra.sec+'"]'); if(bs) escSec(bs); }
 }
+function escSec(b){ document.querySelectorAll('#eSecB button').forEach(function(x){ x.className='btn sec'; }); b.className='btn'; $('#eSec').value=b.getAttribute('data-s'); var er=$('#eErro'); if(er&&/Juvenis/.test(er.textContent)) er.textContent=''; }
 function entrar(modo){
   var nome=$('#eNome')?$('#eNome').value.trim():'', tel=$('#eTel').value.trim(), pin=$('#ePin')?$('#ePin').value.trim():'';
   if(nome) guarda('jam_nome',nome); guarda('jam_tel',tel);
   var filho=$('#eFilho')?$('#eFilho').value.trim():'';
   if((modo==='pedir'||modo==='pais') && nome.split(/\s+/).filter(function(x){return x.length>=2&&['de','da','do','das','dos'].indexOf(x.toLowerCase())<0;}).length<2){ $('#eErro').textContent='Escreve o teu primeiro e último nome.'; return; }
   if(modo==='pais' && filho.length<2){ $('#eErro').textContent='Escreve o nome do teu filho ou filha.'; return; }
+  var sec=$('#eSec')?$('#eSec').value:''; if(modo==='pedir'&&!sec){ $('#eErro').textContent='Escolhe se estás nos Juvenis ou nos Jovens.'; return; }
   $('#eErro').textContent=modo==='entrar'?'A entrar…':'A enviar…';
-  (modo==='pais'?call('pedirPais', nome, tel, filho):call('entrar', nome, tel, pin, modo)).then(function(r){
+  (modo==='pais'?call('pedirPais', nome, tel, filho):call('entrar', nome, tel, pin, modo, sec)).then(function(r){
     if(r.precisaPin) return ecraEntrar({modo:modo,nome:nome,tel:tel,pin:true,definir:r.definirPin,erro:r.erro||''});
-    if(r.erro) return ecraEntrar({modo:modo,nome:nome,tel:tel,filho:filho,erro:r.erro,semConta:r.semConta,jaExiste:r.jaExiste});
+    if(r.erro) return ecraEntrar({modo:modo,nome:nome,tel:tel,filho:filho,sec:sec,erro:r.erro,semConta:r.semConta,jaExiste:r.jaExiste});
     S.tk=r.token; guarda('jam_tk', r.token);
     if(r.pendente) return ecraPendente(r.nome, r.pais);
     if(r.dados && r.dados.paisErro) return ecraPaisErro(r.dados);
     if(r.dados && !r.dados.erro){ aplicaDados(r.dados); guarda('jam_d', JSON.stringify(r.dados)); S.dadosFrescos=true; render(); letrasFundo(r.dados.versaoL); return; }
     $('#app').innerHTML='<div class="pag" style="padding:0">'+entTopo('A abrir…')+'</div>';
     carregar();
-  }).catch(function(e){ ecraEntrar({modo:modo,nome:nome,tel:tel,filho:filho,erro:e.message}); });
+  }).catch(function(e){ ecraEntrar({modo:modo,nome:nome,tel:tel,filho:filho,sec:sec,erro:e.message}); });
 }
 function ecraConvidado(){
   $('#nav').innerHTML=''; window.scrollTo(0,0);
@@ -1374,7 +1377,8 @@ ABAS.pedidos=function(){
         '<div class="mut peq" style="margin-top:4px">'+esc(m.notasPerfil||'')+(igual?' · telemóvel igual ao do encarregado no perfil':'')+'</div>'+
         '<label>Ligar a</label><select id="pf_'+m.id+'" class="campo">'+opFilhos(sg)+'</select>'+
         '<div class="btns"><button class="btn azul" onclick="aprovaPais(\''+m.id+'\')"> Aprovar e ligar</button><button class="btn perigo" onclick="membro(\''+m.id+'\',{estado:\'recusado\'})">Recusar</button></div></div>'; }
-    return '<div class="cartao"><div class="linha entre"><div><b>'+esc(m.nome)+'</b><div class="mut peq"> '+esc(m.telefone)+' · pedido a '+esc(String(m.criado).slice(0,10))+'</div></div></div>'+
+    return '<div class="cartao"><div class="linha entre"><div><b>'+esc(m.nome)+'</b>'+(m.seccao?' <span class="tag" style="background:var(--amarelo);color:var(--noite)">'+SECC[m.seccao]+'</span>':'')+'<div class="mut peq"> '+esc(m.telefone)+' · pedido a '+esc(String(m.criado).slice(0,10))+'</div></div></div>'+
+    '<select class="campo" style="margin-top:8px" onchange="membro(\''+m.id+'\',{seccao:this.value})">'+[['','Secção: por definir'],['juvenil','Secção: Juvenil'],['jovem','Secção: Jovem']].map(function(o){return '<option value="'+o[0]+'" '+((m.seccao||'')===o[0]?'selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+
     '<div class="btns"><button class="btn azul" onclick="membro(\''+m.id+'\',{estado:\'aprovado\'})"> Aprovar</button><button class="btn perigo" onclick="membro(\''+m.id+'\',{estado:\'recusado\'})">Recusar</button></div></div>'; }).join('');
 };
 ABAS.membros=function(){

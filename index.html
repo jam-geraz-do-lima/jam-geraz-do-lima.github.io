@@ -170,6 +170,7 @@ nav button.on{background:var(--amarelo);color:var(--noite);font-weight:600}
 @media (max-width:600px){.btns{justify-content:center}.cartao h3{text-align:center}.cartao .linha.entre h3{text-align:left}}
 .seg button{flex:0 0 auto;border:1px solid var(--linha);border-radius:999px;padding:8px 14px;font-weight:500;background:#fff;cursor:pointer}
 .seg button.on{background:var(--noite);color:#fff;border-color:var(--noite)}
+.hora2{display:flex;align-items:center;gap:4px}.hora2 select{flex:1 1 0;min-width:0;padding-left:8px;padding-right:4px}
 .ensaio{position:sticky;bottom:84px;z-index:25;display:flex;align-items:center;gap:8px;background:var(--noite);color:#fff;border-radius:14px;padding:8px;margin:10px 0;box-shadow:0 8px 24px rgba(11,31,58,.3)}
 .ensaio button{background:#16294A;color:#fff;border:0;border-radius:10px;padding:10px 12px;font-weight:600;cursor:pointer;flex:0 0 auto}
 .ensaio button:disabled{opacity:.3}
@@ -277,14 +278,19 @@ function musica(id){ return (S.d.musicas||[]).filter(function(m){return m.id===i
 
 function call(fn){
   var args = Array.prototype.slice.call(arguments,1);
+  var tent=0;
   return new Promise(function(ok, falha){
+   (function vai(){
     var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){
       var msg = (e && e.message) || String(e);
+      if (/OCUPADO/.test(msg) && tent<4) { tent++; setTimeout(vai, 800+Math.random()*1500*tent); return; }
+      if (/OCUPADO/.test(msg)) msg='Muitas pessoas ao mesmo tempo. Tenta outra vez daqui a pouco.';
       if (/SESSAO/.test(msg)) { sairLocal(); return; }
       if (/PENDENTE/.test(msg)) { carregar(); return; }
       falha(new Error(msg));
     });
     r[fn].apply(r, args);
+   })();
   });
 }
 /* v10: gravar em segundo plano (o ecrã muda logo) */
@@ -384,7 +390,9 @@ function ecraEntrar(extra){
   if(extra.sec){ var bs=document.querySelector('#eSecB [data-s="'+extra.sec+'"]'); if(bs) escSec(bs); }
 }
 function escSec(b){ document.querySelectorAll('#eSecB button').forEach(function(x){ x.className='btn sec'; }); b.className='btn'; $('#eSec').value=b.getAttribute('data-s'); var er=$('#eErro'); if(er&&/Juvenis/.test(er.textContent)) er.textContent=''; }
+var A_ENVIAR=false;
 function entrar(modo){
+  if(A_ENVIAR) return;
   var nome=$('#eNome')?$('#eNome').value.trim():'', tel=$('#eTel').value.trim(), pin=$('#ePin')?$('#ePin').value.trim():'';
   if(nome) guarda('jam_nome',nome); guarda('jam_tel',tel);
   var filho=$('#eFilho')?$('#eFilho').value.trim():'';
@@ -392,7 +400,9 @@ function entrar(modo){
   if(modo==='pais' && filho.length<2){ $('#eErro').textContent='Escreve o nome do teu filho ou filha.'; return; }
   var sec=$('#eSec')?$('#eSec').value:''; if(modo==='pedir'&&!sec){ $('#eErro').textContent='Escolhe se estás nos Juvenis ou nos Jovens.'; return; }
   $('#eErro').textContent=modo==='entrar'?'A entrar…':'A enviar…';
+  A_ENVIAR=true; document.querySelectorAll('.ent-corpo button').forEach(function(b){ b.disabled=true; b.style.opacity='.6'; });
   (modo==='pais'?call('pedirPais', nome, tel, filho):call('entrar', nome, tel, pin, modo, sec)).then(function(r){
+    A_ENVIAR=false;
     if(r.precisaPin) return ecraEntrar({modo:modo,nome:nome,tel:tel,pin:true,definir:r.definirPin,erro:r.erro||''});
     if(r.erro) return ecraEntrar({modo:modo,nome:nome,tel:tel,filho:filho,sec:sec,erro:r.erro,semConta:r.semConta,jaExiste:r.jaExiste});
     S.tk=r.token; guarda('jam_tk', r.token);
@@ -401,7 +411,7 @@ function entrar(modo){
     if(r.dados && !r.dados.erro){ aplicaDados(r.dados); guarda('jam_d', JSON.stringify(r.dados)); S.dadosFrescos=true; render(); letrasFundo(r.dados.versaoL); return; }
     $('#app').innerHTML='<div class="pag" style="padding:0">'+entTopo('A abrir…')+'</div>';
     carregar();
-  }).catch(function(e){ ecraEntrar({modo:modo,nome:nome,tel:tel,filho:filho,sec:sec,erro:e.message}); });
+  }).catch(function(e){ A_ENVIAR=false; ecraEntrar({modo:modo,nome:nome,tel:tel,filho:filho,sec:sec,erro:e.message}); });
 }
 function ecraConvidado(){
   $('#nav').innerHTML=''; window.scrollTo(0,0);
@@ -518,12 +528,17 @@ function frescura(m){
   return {c:'#2EC4B6',t:'boa para voltar ('+Math.round(d/30)+' meses)'};
 }
 function missasOrd(){ return S.d.missas.slice().sort(function(a,b){ return a.data<b.data?1:-1; }); }
-function proximoEvento(){
-  var px=proximaMissa(), h=S.d.hoje;
-  var a=S.d.atividades.filter(function(x){return x.inicio&&!acabou(x)&&x.estado!=='cancelada';}).sort(function(x,y){return x.inicio<y.inicio?-1:1;})[0];
-  if(a && (!px || a.inicio<px.data)) return {tipo:'atividade',a:a};
-  return px?{tipo:'missa',m:px}:null;
+/* v28a: missas e atividades juntas, sempre por data e hora */
+function chaveEv(d,h){ return (d||'9999-99-99')+' '+(h||'99:99'); }
+function chaveA(a){ return chaveEv(a.inicio||chaveData(a),a.hora); }
+function porChave(f){ return function(x,y){ var a=f(x), b=f(y); return a<b?-1:a>b?1:0; }; }
+function eventosFut(){
+  var L=[];
+  (S.d.missas||[]).forEach(function(m){ if(m.data>=S.d.hoje && !m.apagado) L.push({tipo:'missa',m:m,k:chaveEv(m.data,m.hora)}); });
+  (S.d.atividades||[]).forEach(function(a){ if(a.inicio&&!acabou(a)&&a.estado!=='cancelada') L.push({tipo:'atividade',a:a,k:chaveA(a)}); });
+  return L.sort(porChave(function(e){return e.k;}));
 }
+function proximoEvento(){ var e=eventosFut()[0]; return e?(e.tipo==='atividade'?{tipo:'atividade',a:e.a}:{tipo:'missa',m:e.m}):null; }
 function proximaMissa(){ return S.d.missas.filter(function(m){return m.data>=S.d.hoje;}).sort(function(a,b){return a.data<b.data?-1:1;})[0]; }
 
 /* ---------- tempo litúrgico e sugestões ---------- */
@@ -593,16 +608,16 @@ VISTAS.inicio = function(){
     var pend=d.membros.filter(function(m){return m.estado==='pendente';});
     if(pend.length) h+='<div class="cartao" style="border:2px solid var(--amarelo)"><div class="linha entre"><div><b> '+pend.length+' pedido'+(pend.length>1?'s':'')+' de acesso</b><div class="mut">'+esc(pend.map(function(m){return m.nome;}).join(', '))+'</div></div><button class="btn mini" onclick="S.aba=\'pedidos\';ir(\'admin\')">Ver</button></div></div>';
   }
-  var pe=proximoEvento();
+  var EV=eventosFut(), pe=EV[0]||null;
   if(pe && pe.tipo==='atividade') h+=cartaoProx('Próxima atividade', pe.a.titulo, (eHoje(pe.a)&&!aDecorrer(pe.a)?'Hoje':dataBonita(pe.a.inicio,true))+(pe.a.hora?' · '+horaTxt(pe.a):'')+(pe.a.local?' · '+pe.a.local:''), pe.a.inicio, aDecorrer(pe.a)||pe.a.inicio<d.hoje, "ir('atividade',{id:'"+pe.a.id+"'})");
-  if(px){ var ne=px.itens.length; h+=cartaoProx('Próxima missa', TIPOS[px.tipo]||px.tipo, dataBonita(px.data,true)+' · '+(ne?ne+' músicas':'músicas por escolher'), px.data, false, "ir('missa',{id:'"+px.id+"'})"); }
-  else h+='<div class="cartao destaque pc"><div class="mut peq pl">Próxima missa</div><h2>Ainda não marcada</h2>'+(ED()?'<button class="btn" style="margin-top:8px" onclick="novaMissa()">+ Planear missa</button>':'')+'</div>';
-  var res=d.atividades.filter(function(a){return a.destaque&&futura(a)&&a.estado!=='cancelada';}).sort(function(x,y){return chaveData(x)<chaveData(y)?-1:1;});
+  if(pe && pe.tipo==='missa'){ var ne=itensM(pe.m).length; h+=cartaoProx('Próxima missa', TIPOS[pe.m.tipo]||pe.m.tipo, dataBonita(pe.m.data,true)+' · '+(ne?ne+' músicas':'músicas por escolher'), pe.m.data, false, "ir('missa',{id:'"+pe.m.id+"'})"); }
+  if(!px) h+='<div class="cartao destaque pc"><div class="mut peq pl">Próxima missa</div><h2>Ainda não marcada</h2>'+(ED()?'<button class="btn" style="margin-top:8px" onclick="novaMissa()">+ Planear missa</button>':'')+'</div>';
+  var res=d.atividades.filter(function(a){return a.destaque&&futura(a)&&a.estado!=='cancelada';}).sort(porChave(chaveA));
   var resPerto=res.filter(function(a){ return diasAte(chaveData(a).slice(0,10).replace(/-99$/,'-01'))<=60; }), resLonge=res.filter(function(a){return resPerto.indexOf(a)<0;});
   if(resPerto.length) h+='<div class="cartao" style="border:2px solid var(--amarelo)"><h3>Reserva já a data</h3>'+resPerto.map(linhaReserva).join('')+'</div>';
   var hm0=+String(d.hoje).slice(5,7);
-  var prox = d.atividades.filter(function(a){return a.inicio && !acabou(a) && !a.destaque && !(pe&&pe.tipo==='atividade'&&pe.a.id===a.id);}).sort(function(a,b){return a.inicio<b.inicio?-1:1;}).slice(0,4);
-  h+='<div class="cartao"><h3>Próximas atividades</h3><div class="mut peq" style="margin:-4px 0 6px">Destaque de '+MESES_L[hm0-1]+': '+esc(principal(hm0))+'</div>'+(prox.length?prox.map(itemAtividade).join(''):'<div class="vazio">Sem mais atividades marcadas.</div>')+'</div>';
+  var prox = EV.slice(1,7);
+  h+='<div class="cartao"><h3>Próximos eventos</h3><div class="mut peq" style="margin:-4px 0 6px">Missas e atividades por data · destaque de '+MESES_L[hm0-1]+': '+esc(principal(hm0))+'</div>'+(prox.length?prox.map(function(e){ return e.tipo==='missa'?itemMissa(e.m):itemAtividade(e.a); }).join(''):'<div class="vazio">Sem mais eventos marcados.</div>')+'</div>';
   if(resLonge.length) h+='<div class="cartao"><h3>Reserva já a data</h3>'+resLonge.map(linhaReserva).join('')+'</div>';
   h+='<div class="cartao toca" style="cursor:pointer" onclick="ir(\'quiz\')"><div class="linha entre"><div><b>Quiz JAM</b><div class="mut peq">10 perguntas sobre a JAM, os membros e as músicas. Sobe no ranking do mês!</div></div><span>›</span></div></div>';
   h+='<div class="grelha"><button class="cartao" style="margin:0;border:0;cursor:pointer;text-align:left" onclick="ir(\'musicas\')"><div style="font-size:28px"></div><b>Cancioneiro</b><div class="mut peq">Letras e acordes</div></button>'+
@@ -962,12 +977,15 @@ var BASE_MOM={jam:['Entrada','Aleluia','Ofertório','Santo','Paz / Cordeiro','Co
 function ordemMom(m){ var i=S.d.momentos.indexOf(m); return i<0?99:i; }
 function ordenaItens(l){ return l.map(function(it,k){return [it,k];}).sort(function(a,b){ return ordemMom(a[0].momento)-ordemMom(b[0].momento)||a[1]-b[1]; }).map(function(x){return x[0];}); }
 /* linhas a mostrar: todos os momentos do tipo de missa (mesmo vazios) + os que tiverem música */
+function itensM(x){ return (x.itens||[]).filter(function(it){return !it.sem;}); }
+function estM(m){ return m.estado==='final'||m.data<S.d.hoje?'final':'rascunho'; }
 function linhasMissa(x){
   var base=(BASE_MOM[x.tipo]||BASE_MOM.jam).slice(), t=tempoDe(x.data);
   if(t==='Quaresma') base=base.filter(function(m){return m!=='Aleluia';});
   var mom={}; base.forEach(function(m){mom[m]=1;}); (x.itens||[]).forEach(function(it){mom[it.momento]=1;});
   return Object.keys(mom).sort(function(a,b){return ordemMom(a)-ordemMom(b);}).map(function(m){
-    return {momento:m, itens:(x.itens||[]).map(function(it,i){return {it:it,i:i};}).filter(function(o){return o.it.momento===m;})};
+    var t2=(x.itens||[]).map(function(it,i){return {it:it,i:i};}).filter(function(o){return o.it.momento===m;});
+    return {momento:m, itens:t2.filter(function(o){return !o.it.sem;}), sem:t2.filter(function(o){return o.it.sem;}).map(function(o){return o.i;})};
   });
 }
 VISTAS.missas = function(){
@@ -1002,17 +1020,17 @@ VISTAS.missas = function(){
 };
 function primeiroSabadoDe(a,m){ var d=new Date(a,m-1,1); while(d.getDay()!==6) d.setDate(d.getDate()+1); return a+'-'+('0'+m).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
 function itemMissa(m){
-  var d=dt(m.data), n=m.itens.length;
+  var d=dt(m.data), n=itensM(m).length, em=estM(m);
   return '<div class="item" onclick="ir(\'missa\',{id:\''+m.id+'\'})"><div class="data" style="background:'+(m.data>=S.d.hoje?'var(--coral)':'var(--roxo)')+'"><b>'+(d?d.getDate():'?')+'</b><span>'+(d?MESES[d.getMonth()]:'')+'</span></div>'+
    '<div class="meio"><div class="nome">'+esc(TIPOS[m.tipo]||m.tipo)+(m.nota?' · '+esc(m.nota):'')+'</div><div class="mut peq">'+(n?n+' músicas':'por escolher')+' · '+esc(d?DIAS[d.getDay()]:'')+'</div></div>'+
-   '<span class="estado '+esc(m.estado)+'">'+esc(m.estado)+'</span></div>';
+   (ED()||em==='rascunho'?'<span class="estado '+em+'">'+(em==='final'?'final':'rascunho')+'</span>':'')+'</div>';
 }
 VISTAS.missa = function(){
   var x=S.d.missas.filter(function(m){return m.id===S.p.id;})[0]; if(!x) return hero('roxo','Missa não encontrada','',"ir('missas')");
   var h=hero('roxo', esc(dataBonita(x.data,true)), esc(TIPOS[x.tipo]||x.tipo)+(x.nota?' · '+esc(x.nota):'')+' · '+esc(tempoDe(x.data)), "ir(ED()?'missas':'inicio')");
-  h+='<div class="pag"><div class="cartao"><div class="linha entre"><h3 style="margin:0">Músicas da missa</h3>'+(ED()?'<span class="estado '+esc(x.estado)+'">'+esc(x.estado)+'</span>':'')+'</div>'+(x.itens.length?'<div class="mut peq" style="margin:2px 0 4px">Toca numa música para abrir a letra.</div>':'');
+  h+='<div class="pag"><div class="cartao"><div class="linha entre"><h3 style="margin:0">Músicas da missa</h3>'+(ED()?'<span class="estado '+estM(x)+'">'+estM(x)+'</span>':'')+'</div>'+(itensM(x).length?'<div class="mut peq" style="margin:2px 0 4px">Toca numa música para abrir a letra.</div>':'');
   var Lm=guardaLista('missa',ordenaItens(x.itens));
-  h+=linhasMissa(x).filter(function(L){ return ED()||L.itens.length; }).map(function(L){
+  h+=linhasMissa(x).filter(function(L){ return L.itens.length||(ED()&&!L.sem.length); }).map(function(L){
     var cab='<div class="bola" style="width:38px;height:38px;font-size:12px;background:'+cor(L.momento)+'">'+sigla(L.momento)+'</div>';
     if(!L.itens.length) return '<div class="momento">'+cab+'<div style="flex:1"><div class="lbl" style="color:'+cor(L.momento)+'">'+esc(L.momento)+'</div><span class="vazioM">por escolher</span></div></div>';
     return L.itens.map(function(o){ var it=o.it, m=musica(it.musicaId), k=posNaLista(Lm,it);
@@ -1023,22 +1041,23 @@ VISTAS.missa = function(){
   if(sgx.length && ED()) h+='<div class="cartao" style="border:2px solid var(--amarelo);margin:14px 0 4px"><h3 style="margin-bottom:4px">Sugestão para o que falta</h3><div class="mut peq" style="margin-bottom:6px">'+esc(tempoDe(x.data))+' · uma por momento</div>'+sgx.map(function(it){ var m=musica(it.musicaId); return '<div class="linha" style="padding:4px 0"><span class="mut peq" style="width:110px">'+esc(it.momento)+'</span><b class="peq" style="flex:1">'+esc(m?m.nome:'')+'</b></div>'; }).join('')+
     '<div class="btns"><button class="btn mini" onclick="usarSug(\''+x.id+'\')">Usar</button><button class="btn sec mini" onclick="editarSug(\''+x.id+'\')">Editar</button></div></div>';
   h+='<div class="btns"><button class="btn verde" onclick="partilhar(\''+x.id+'\')">Partilhar no WhatsApp</button>'+
-    (ED()?'<button class="btn sec" onclick="ir(\'editarMissa\',{id:\''+x.id+'\'})">Escolher músicas</button>':'')+(S.d.admin?'<button class="btn perigo" onclick="apaga(\'missa\',\''+x.id+'\')">Apagar</button>':'')+'</div></div></div>';
+    (ED()&&estM(x)==='rascunho'?'<button class="btn" onclick="missaFinal(\''+x.id+'\')">Passar a final</button>':'')+(ED()?'<button class="btn sec" onclick="ir(\'editarMissa\',{id:\''+x.id+'\'})">Escolher músicas</button>':'')+(S.d.admin?'<button class="btn perigo" onclick="apaga(\'missa\',\''+x.id+'\')">Apagar</button>':'')+'</div></div></div>';
   return h;
 };
 function sugDaMissa(x){
   if(x.tipo!=='jam') return [];
-  var vazios={}; linhasMissa(x).forEach(function(L){ if(!L.itens.length) vazios[L.momento]=1; });
+  var vazios={}; linhasMissa(x).forEach(function(L){ if(!L.itens.length&&!L.sem.length) vazios[L.momento]=1; });
   var ja=(x.itens||[]).filter(function(it){return it.musicaId;}).map(function(it){return it.musicaId;});
   return sugerirPara(x.data,ja).filter(function(it){return it.musicaId&&vazios[it.momento];});
 }
+function missaFinal(id){ var x=S.d.missas.filter(function(m){return m.id===id;})[0]; if(!x) return; var r=JSON.parse(JSON.stringify(x)); r.estado='final'; S.rascunho=r; gravaMissa(); }
 function comSug(id){ var x=S.d.missas.filter(function(m){return m.id===id;})[0]; var r=JSON.parse(JSON.stringify(x)); r.itens=ordenaItens(r.itens.concat(sugDaMissa(x))); return r; }
 function usarSug(id){ S.rascunho=comSug(id); gravaMissa(); }
 function editarSug(id){ S.rascunho=comSug(id); ir('editarMissa',{novo:true,id:id}); }
 function partilhar(id){
   var x=S.d.missas.filter(function(m){return m.id===id;})[0];
   var t='*JAM - Geraz do Lima*\n'+(TIPOS[x.tipo]||x.tipo)+' — '+dataBonita(x.data,true)+(x.nota?' ('+x.nota+')':'')+'\n\n'+
-    ordenaItens(x.itens).map(function(it){ var m=musica(it.musicaId); return '*'+it.momento+':* '+(m?m.nome+(m.tom?' ('+m.tom+')':''):it.texto||''); }).join('\n');
+    ordenaItens(itensM(x)).map(function(it){ var m=musica(it.musicaId); return '*'+it.momento+':* '+(m?m.nome+(m.tom?' ('+m.tom+')':''):it.texto||''); }).join('\n');
   window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
 }
 function novaMissa(comSug,data){
@@ -1054,11 +1073,12 @@ VISTAS.editarMissa = function(){
   h+='<div class="pag"><div class="cartao"><div class="dois"><div><label style="margin-top:0">Data</label><input type="date" class="campo" value="'+esc(r.data)+'" onchange="S.rascunho.data=this.value;render()"></div>'+
     '<div><label style="margin-top:0">Tipo</label><select class="campo" onchange="S.rascunho.tipo=this.value;render()">'+Object.keys(TIPOS).map(function(k){return '<option value="'+k+'" '+(r.tipo===k?'selected':'')+'>'+TIPOS[k]+'</option>';}).join('')+'</select></div></div>'+
     '<div class="dois"><div><label>Nota</label><input class="campo" value="'+esc(r.nota)+'" placeholder="ex.: Dia da Mãe" onchange="S.rascunho.nota=this.value"></div>'+
-    '<div><label>Estado</label><select class="campo" onchange="S.rascunho.estado=this.value"><option value="rascunho" '+(r.estado==='rascunho'?'selected':'')+'>Rascunho</option><option value="final" '+(r.estado==='final'?'selected':'')+'>Final</option></select></div></div></div>';
-  var linhas=linhasMissa(r), falta=linhas.filter(function(L){return !L.itens.length;}).length;
+    '<div><label>Estado</label><div class="seg" style="margin:0;flex-wrap:nowrap;justify-content:flex-start"><button type="button" class="'+(estM(r)==='rascunho'?'on':'')+'" onclick="S.rascunho.estado=\'rascunho\'; render()" style="padding:8px 10px">Rascunho</button><button type="button" style="padding:8px 10px" class="'+(estM(r)==='final'?'on':'')+'" onclick="S.rascunho.estado=\'final\';render()">Final</button></div></div></div></div>';
+  var linhas=linhasMissa(r), falta=linhas.filter(function(L){return !L.itens.length&&!L.sem.length;}).length;
   h+='<div class="cartao"><div class="linha entre"><h3 style="margin:0">Músicas</h3><span class="mut peq">'+(falta?falta+' por escolher':'tudo escolhido')+'</span></div>'+linhas.map(function(L){
     var c=cor(L.momento), q='';
-    if(!L.itens.length) q='<button class="escolha vaz" onclick="abreEscolha(\''+esc(L.momento)+'\',-1)"><span class="q">Escolher música</span><span>›</span></button>';
+    if(L.sem.length) q='<div class="linha entre"><span class="mut">Não houve nesta missa</span><button class="chip" style="font-size:12px;padding:4px 10px" onclick="tiraItem('+L.sem[0]+')">Desfazer</button></div>';
+    else if(!L.itens.length) q='<div class="linha"><button class="escolha vaz" style="flex:1;min-width:0" onclick="abreEscolha(\''+esc(L.momento)+'\',-1)"><span class="q">Escolher música</span><span>›</span></button><button class="chip" style="margin-top:6px;flex:0 0 auto;font-size:12px;padding:6px 10px" onclick="semMomento(\''+esc(L.momento)+'\')">Não houve</button></div>';
     else q=L.itens.map(function(o){ var m=musica(o.it.musicaId), f=m?frescura(m):null;
       return '<div class="linha"><button class="escolha tem" style="flex:1" onclick="abreEscolha(\''+esc(L.momento)+'\','+o.i+')"><span class="q">'+esc(m?m.nome:o.it.texto||'')+'</span>'+(f?'<span class="fresca" title="'+esc(f.t)+'" style="background:'+f.c+'"></span>':'')+'</button>'+
         '<button class="btn perigo mini" style="margin-top:6px" onclick="tiraItem('+o.i+')">✕</button></div>'; }).join('')+
@@ -1071,6 +1091,7 @@ VISTAS.editarMissa = function(){
   return h;
 };
 function tiraItem(i){ S.rascunho.itens.splice(i,1); render(); }
+function semMomento(mom){ S.rascunho.itens.push({momento:mom,sem:1}); S.rascunho.itens=ordenaItens(S.rascunho.itens); render(); }
 /* folha de escolha: lista com pesquisa, sugestões primeiro */
 function abreEscolha(mom,i){
   S.esc={mom:mom,i:i,q:'',todas:false};
@@ -1100,6 +1121,7 @@ function listaEscolha(){
 function poeEscolha(id){
   var E=S.esc, r=S.rascunho, it={momento:E.mom};
   if(id) it.musicaId=id; else it.texto=E.q.trim();
+  r.itens=r.itens.filter(function(o){ return !(o.sem&&o.momento===E.mom); });
   if(E.i>=0 && r.itens[E.i]) r.itens[E.i]=it; else r.itens.push(it);
   r.itens=ordenaItens(r.itens);
   fechaEscolha(); render();
@@ -1116,8 +1138,8 @@ function gravaMissa(){
   x.itens=ordenaItens(x.itens);
   var lid=x.id||tmpId();
   gravar('guardarMissa',[S.tk,x],function(){
-    var itens=(x.itens||[]).filter(function(it){return it.momento&&(it.musicaId||it.texto);});
-    poe(S.d.missas,{id:lid,data:x.data,tipo:x.tipo||'jam',nota:x.nota||'',estado:x.estado||'rascunho',itens:itens});
+    var itens=(x.itens||[]).filter(function(it){return it.momento&&(it.musicaId||it.texto||it.sem);});
+    poe(S.d.missas,{id:lid,data:x.data,tipo:x.tipo||'jam',nota:x.nota||'',estado:estM(x),itens:itens});
     S.editar=false; S.v='missa'; S.p={id:lid}; S.anoM=x.data.slice(0,4);
   },function(id){ if(id!==lid) trocaId(S.d.missas,lid,id); toast('Missa guardada'); });
 }
@@ -1171,7 +1193,7 @@ function motivo(aid,mid){ var x=(S.d.respostas||[]).filter(function(r){return r.
 function porResponder(){
   var lim=dt(S.d.hoje); lim.setDate(lim.getDate()+31); var L=lim.getFullYear()+'-'+('0'+(lim.getMonth()+1)).slice(-2)+'-'+('0'+lim.getDate()).slice(-2);
   return S.d.atividades.filter(function(a){ var r=resposta(a.id); return sond(a) && !acabou(a) && a.inicio<=L && r!=='sim' && r!=='nao' && !(S.respSessao||{})[a.id]; })
-    .sort(function(x,y){return x.inicio<y.inicio?-1:1;});
+    .sort(porChave(chaveA));
 }
 /* v13: ao entrar, responder a todas as atividades com sondagem (Talvez volta a aparecer na próxima entrada) */
 function verPresencas(){
@@ -1215,12 +1237,12 @@ VISTAS.atividades = function(){
   d.atividades.forEach(function(a){ var y=anoDe(a); if(y) anos[y]=1; });
   if(!S.ano||!anos[S.ano]) S.ano=hA;
   var cat=S.fCat||'';
-  var l=d.atividades.filter(function(a){return anoDe(a)===S.ano && (!cat||a.categoria===cat);}).sort(function(a,b){return (a.inicio||'9')<(b.inicio||'9')?-1:1;});
+  var l=d.atividades.filter(function(a){return anoDe(a)===S.ano && (!cat||a.categoria===cat);}).sort(porChave(chaveA));
   var h=hero('azul','Atividades', PAIS()?'Acesso de pais · '+esc((d.filho||{}).nome||''):esc(S.ano)+' · calendário por mês');
   h+='<div class="pag">';
   if(PAIS()){ h+='<div class="grelha" style="margin-top:10px"><button class="btn sec" onclick="ir(\'contactos\')">Contactos da direção</button><button class="btn sec" onclick="ir(\'historia\')">A nossa história</button></div>';
     if(d.termo&&!d.termoOk) h+='<div class="cartao toca" style="border:2px solid var(--amarelo);cursor:pointer;margin-top:10px" onclick="ir(\'termo\')"><div class="linha entre"><div><b>Termo de responsabilidade</b><div class="mut peq">Lê e confirma.</div></div><span>›</span></div></div>'; }
-  if(PAIS()){ var rv=d.atividades.filter(function(a){return a.destaque&&futura(a)&&a.estado!=='cancelada';}).sort(function(x,y){return chaveData(x)<chaveData(y)?-1:1;});
+  if(PAIS()){ var rv=d.atividades.filter(function(a){return a.destaque&&futura(a)&&a.estado!=='cancelada';}).sort(porChave(chaveA));
     if(rv.length) h+='<div class="cartao" style="border:2px solid var(--amarelo);margin-top:10px"><h3>Reserva já a data</h3>'+rv.map(linhaReserva).join('')+'</div>'; }
   h+='<div class="seg" style="margin-top:10px">'+Object.keys(anos).sort().map(function(a){return '<button class="'+(S.ano===a?'on':'')+'" onclick="S.ano=\''+a+'\';S.verMesesAnt=false;render()">'+a+'</button>';}).join('')+'</div>';
   var usadas={}; d.atividades.forEach(function(a){ if(a.categoria) usadas[a.categoria]=1; });
@@ -1295,8 +1317,8 @@ VISTAS.editarAtividade = function(){
     '<label>Categoria</label><select id="aCat" class="campo" onchange="S.rasA.categoria=this.value"><option value="">Escolher…</option>'+cats.map(function(c){return '<option '+(c===a.categoria?'selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select>'+
     '<label style="display:flex;gap:8px;align-items:center;color:var(--texto);font-weight:500;margin-top:14px"><input type="checkbox" id="aPM" '+(a._pm?'checked':'')+' onchange="maisCampo(\'_pm\',this.checked)"> Data ainda por marcar</label>'+
     (a._pm?'<div class="dois"><div><label>Ano</label><select id="aAno" class="campo">'+[0,1,2].map(function(k){ var y=+String(S.d.hoje).slice(0,4)+k; return '<option '+(String(y)===String(a.ano)?'selected':'')+'>'+y+'</option>'; }).join('')+'</select></div><div><label>Mês (se souberes)</label><select id="aMes" class="campo"><option value="">Não sei</option>'+MESES_L.map(function(m,i){return '<option value="'+(i+1)+'" '+(+a.mes===i+1?'selected':'')+'>'+m+'</option>';}).join('')+'</select></div></div>':
-    '<div class="dois"><div><label>Data</label><input id="aI" type="date" class="campo" value="'+esc(a.inicio)+'" onchange="S.rasA.inicio=this.value"></div><div><label>Hora (opcional)</label><input id="aH" type="time" class="campo" value="'+esc(a.hora||'')+'" onchange="S.rasA.hora=this.value"></div></div>')+
-    (a._pm?'':(a._hf||a.horaFim)?'<label>Hora de fim</label><input id="aHF" type="time" class="campo" value="'+esc(a.horaFim||'')+'" onchange="S.rasA.horaFim=this.value">':'')+
+    '<div class="dois"><div><label>Data</label><input id="aI" type="date" class="campo" value="'+esc(a.inicio)+'" onchange="S.rasA.inicio=this.value"></div><div><label>Hora (opcional)</label>'+campoHora('aH',a.hora,'hora')+'</div></div>')+
+    (a._pm?'':(a._hf||a.horaFim)?'<label>Hora de fim</label>'+campoHora('aHF',a.horaFim,'horaFim')+'':'')+
     (a._pm?'':(a._md||(a.fim&&a.fim>a.inicio))?'<label>Último dia</label><input id="aF" type="date" class="campo" value="'+esc(a.fim||'')+'" onchange="S.rasA.fim=this.value">':'')+
     (a._pm?'':'<div class="chips" style="margin-top:10px;flex-wrap:wrap">'+((a._hf||a.horaFim)?'':'<button class="chip" onclick="maisCampo(\'_hf\')">+ hora de fim</button>')+((a._md||(a.fim&&a.fim>a.inicio))?'':'<button class="chip" onclick="maisCampo(\'_md\')">+ dura mais de um dia</button>')+'</div>')+
     '<label style="display:flex;gap:8px;align-items:center;color:var(--texto);font-weight:500;margin-top:14px"><input type="checkbox" id="aD" '+(a.destaque?'checked':'')+' onchange="S.rasA.destaque=this.checked"> Destacar no Início: "Reserva já a data"</label>'+
@@ -1315,6 +1337,15 @@ VISTAS.editarAtividade = function(){
   h+='<div class="btns" style="margin-bottom:20px"><button class="btn" onclick="gravaAtividade()">Guardar</button></div></div>';
   return h;
 };
+/* v28a: hora com duas listas (horas e minutos), em vez do relógio do telemóvel que não cabia no ecrã */
+function campoHora(id,val,k){
+  var p=String(val||'').split(':'), hh=p[0]||'', mm=p[1]||'', H='<option value="">--</option>', M='';
+  for(var i=0;i<24;i++){ var x=('0'+i).slice(-2); H+='<option '+(x===hh?'selected':'')+'>'+x+'</option>'; }
+  var ms=[]; for(var j=0;j<60;j+=5) ms.push(('0'+j).slice(-2)); if(mm&&ms.indexOf(mm)<0) ms.push(mm);
+  ms.sort().forEach(function(x){ M+='<option '+(x===(mm||'00')?'selected':'')+'>'+x+'</option>'; });
+  return '<div class="hora2"><select class="campo" id="'+id+'h" aria-label="Horas" onchange="poeHora(\''+id+'\',\''+k+'\')">'+H+'</select><b>:</b><select class="campo" id="'+id+'m" aria-label="Minutos" onchange="poeHora(\''+id+'\',\''+k+'\')">'+M+'</select><input type="hidden" id="'+id+'" value="'+esc(val||'')+'"></div>';
+}
+function poeHora(id,k){ var h=$('#'+id+'h').value, m=$('#'+id+'m').value, v=h?h+':'+(m||'00'):''; $('#'+id).value=v; S.rasA[k]=v; }
 function maisCampo(k,v){ ['aT','aI','aH','aL','aO','aN','aAno','aMes','aLv'].forEach(function(x){ var e=$('#'+x); if(e) S.rasA[{aT:'titulo',aI:'inicio',aH:'hora',aL:'local',aO:'orcamento',aN:'notas',aAno:'ano',aMes:'mes',aLv:'levar'}[x]]=e.value; }); var c=$('#aCat'); if(c) S.rasA.categoria=c.value; S.rasA[k]=(v===undefined?1:v); if(k==='_pm'&&v&&!S.rasA.ano) S.rasA.ano=String(S.rasA.inicio||S.d.hoje).slice(0,4); render(); }
 function alternaResp(id){ var l=S.rasA.responsaveis, i=l.indexOf(id); if(i>=0) l.splice(i,1); else l.push(id); render(); }
 function gravaAtividade(){

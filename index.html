@@ -247,6 +247,7 @@ nav .barra.seis button{font-size:11.5px;padding:11px 0;letter-spacing:-.2px}
 .ent-corpo .ligacao{background:none;border:0;color:var(--coral);font-weight:600;cursor:pointer;padding:8px;display:block;margin:6px auto 0}
 .btn.amar{background:var(--amarelo);color:var(--noite);box-shadow:0 4px 12px rgba(255,198,41,.35)}
 .prox{display:inline-block;margin-top:2px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.escB.on{border-color:var(--coral)!important;background:#EEF4FF!important;box-shadow:0 0 0 2px var(--coral2) inset}
 </style>
 </head>
 <body>
@@ -531,7 +532,7 @@ function histInit(){
 function render(){
   if(!S.d) return;
   histInit();
-  if(S.d.pais && ['atividade','historia','contactos','termo'].indexOf(S.v)<0) S.v='atividades';
+  if(S.d.pais && ['atividade','historia','contactos','termo','avaliar','nota'].indexOf(S.v)<0) S.v='atividades';
   if(S.d.perfilFalta && !S.d.pais && !S.pfVisto && !S.editar && (!S.v||S.v==='inicio')){ S.pfVisto=true; S.v='completarPerfil'; }
   try{ var nb=nNotif(); if(navigator.setAppBadge){ if(nb) navigator.setAppBadge(nb); else navigator.clearAppBadge(); } }catch(e){}
   var f = VISTAS[S.v] || VISTAS.inicio;
@@ -548,11 +549,11 @@ function renderNav(){
   tabs.push(['atividades','','Atividades'],['grupo','','Grupo']);
   if(S.d.pais) tabs=[['historia','','O grupo'],['contactos','','Contactos'],['atividades','','Atividades']];
   if(S.d.admin) tabs.push(['admin','','Admin']);
-  var base = {musica:'musicas',editarMusica:'musicas',missa:'missas',editarMissa:'missas',atividade:'atividades',editarAtividade:'atividades',perfil:'grupo',editarPerfil:'grupo',quiz:'inicio',pedidos:'inicio',sugerir:'inicio',completarPerfil:'inicio',completarDe:'inicio',historia:'grupo',contactos:'atividades',termo:'atividades'}[S.v] || S.v;
-  if(S.d.pais) base={atividade:'atividades',termo:'atividades'}[S.v]||S.v;
+  var base = {musica:'musicas',editarMusica:'musicas',missa:'missas',editarMissa:'missas',atividade:'atividades',editarAtividade:'atividades',perfil:'grupo',editarPerfil:'grupo',quiz:'inicio',pedidos:'inicio',sugerir:'inicio',avaliar:'inicio',nota:'inicio',completarPerfil:'inicio',completarDe:'inicio',historia:'grupo',contactos:'atividades',termo:'atividades'}[S.v] || S.v;
+  if(S.d.pais) base={atividade:'atividades',termo:'atividades',avaliar:'atividades',nota:'historia'}[S.v]||S.v;
   $('#nav').innerHTML='<div class="barra'+(tabs.length>5?' seis':'')+'">'+tabs.map(function(t){
     return '<button class="'+(base===t[0]?'on':'')+'" onclick="ir(\''+t[0]+'\')"><i>'+t[1]+'</i>'+t[2]+
-      (t[0]==='admin'&&pend?'<span class="badge">'+pend+'</span>':'')+((t[0]==='inicio'||(S.d.pais&&t[0]==='atividades'))&&nNotif()?'<span class="badge">'+nNotif()+'</span>':'')+'</button>';
+      (t[0]==='admin'&&pend?'<span class="badge">'+pend+'</span>':'')+(S.d.pais?((t[0]==='atividades'&&(S.d.avisos||[]).length)?'<span class="badge">'+S.d.avisos.length+'</span>':(t[0]==='historia'&&novosPed().length)?'<span class="badge">'+novosPed().length+'</span>':''):(t[0]==='inicio'&&nNotif()?'<span class="badge">'+nNotif()+'</span>':''))+'</button>';
   }).join('')+'</div>';
 }
 function hero(cls, titulo, sub, voltar){
@@ -641,7 +642,7 @@ VISTAS.inicio = function(){
   var mt0=minhasTarefas().length; var h = hero('', 'Olá, '+esc(nome)+' ', mt0?('Tens '+mt0+' coisa'+(mt0>1?'s':'')+' a teu cargo'):'Tudo pronto para cantar.');
   h+='<div class="pag">'+cartaoInstalar();
   if(d.perfilFalta||(d.minhaFalta||[]).length) h+='<div class="cartao toca" style="border:2px solid var(--amarelo);cursor:pointer" onclick="ir(\'completarPerfil\')"><div class="linha entre"><div><b>Completa o teu perfil</b><div class="mut peq">Falta: '+esc(faltaTxt(d.minhaFalta&&d.minhaFalta.length?d.minhaFalta:['nascimento','entrada']))+'.</div></div><span>›</span></div></div>';
-  h+=cartaoPedidos();
+  h+=cartaoPedidos()+cartoesAv();
   if((d.incompletos||[]).length) h+='<div class="cartao toca" style="cursor:pointer" onclick="S.incAb=true;ir(\'pedidos\')"><div class="linha entre"><div><b>Perfis por completar</b><div class="mut peq">'+d.incompletos.length+' membro'+(d.incompletos.length>1?'s':'')+' com dados em falta</div></div><span>›</span></div></div>';
   var mt=minhasTarefas();
   if(mt.length) h+='<div class="cartao" style="border:2px solid var(--amarelo)"><h3>És responsável · '+mt.length+'</h3>'+mt.map(function(x){
@@ -717,7 +718,7 @@ VISTAS.historia = function(){
   var t=S.d.historia||'', anos=+String(S.d.hoje).slice(0,4)-2004-(String(S.d.hoje).slice(5)<'05-13'?1:0);
   if(PAIS()) return hero('azul','O grupo','JAM - Geraz do Lima · '+anos+' anos')+'<div class="pag"><div class="cartao"><h3>Quem somos</h3><p style="margin:0;line-height:1.6">A JAM - Geraz do Lima é um grupo de jovens fundado a 13 de maio de 2004. Desde 2015 tem também o grupo dos juvenis. '+(S.d.filho?esc(filhoN())+' está '+(S.d.eu.seccao==='juvenil'?'nos Juvenis':S.d.eu.seccao==='jovem'?'nos Jovens':'na JAM')+'.':'')+'</p></div>'+
     '<div class="cartao"><h3>O nosso ano</h3>'+MESES_L.map(function(m,k){ return '<div class="linha entre" style="padding:6px 0;border-bottom:1px solid var(--linha);gap:10px"><span class="mut peq" style="text-transform:capitalize">'+m+'</span><b class="peq" style="text-align:right">'+esc(principal(k+1))+'</b></div>'; }).join('')+'</div>'+
-    '<div class="cartao"><h3>A nossa história</h3>'+(t?'<div style="white-space:pre-wrap;line-height:1.6">'+esc(t)+'</div>':'<div class="vazio">A história completa vem a caminho.</div>')+'</div>'+fotosHistHtml()+segurancaHtml()+'</div>';
+    '<div class="cartao"><h3>A nossa história</h3>'+(t?'<div style="white-space:pre-wrap;line-height:1.6">'+esc(t)+'</div>':'<div class="vazio">A história completa vem a caminho.</div>')+'</div>'+fotosHistHtml()+notasPaisHtml()+segurancaHtml()+'</div>';
   var h=hero('azul','A nossa história','Fundada a 13 de maio de 2004 · '+anos+' anos · Juvenis desde 2015',"ir('grupo')");
   return h+'<div class="pag"><div class="cartao">'+(t?'<div style="white-space:pre-wrap;line-height:1.6">'+esc(t)+'</div>':'<div class="vazio">A JAM - Geraz do Lima nasceu a 13 de maio de 2004. Em 2015 nasceu o grupo dos juvenis. A história completa vem a caminho.</div>')+'</div>'+fotosHistHtml()+'</div>';
 };
@@ -1310,7 +1311,7 @@ VISTAS.atividades = function(){
   var l=d.atividades.filter(function(a){return anoDe(a)===S.ano && (!cat||a.categoria===cat);}).sort(porChave(chaveA));
   var h=hero('azul','Atividades', PAIS()?'Acesso de pais · '+esc((d.filho||{}).nome||''):esc(S.ano)+' · calendário por mês');
   h+='<div class="pag">';
-  if(PAIS()){ h+=avisosHtml();
+  if(PAIS()){ h+=avisosHtml()+cartoesAv();
     if(d.termo&&!d.termoOk) h+='<div class="cartao toca" style="border:2px solid var(--amarelo);cursor:pointer;margin-top:10px" onclick="ir(\'termo\')"><div class="linha entre"><div><b>Termo de responsabilidade</b><div class="mut peq">Lê e confirma.</div></div><span>›</span></div></div>'; }
   if(PAIS()){ var rv=d.atividades.filter(function(a){return a.destaque&&futura(a)&&a.estado!=='cancelada';}).sort(porChave(chaveA));
     if(rv.length) h+='<div class="cartao" style="border:2px solid var(--amarelo);margin-top:10px"><h3>Reserva já a data</h3>'+rv.map(linhaReserva).join('')+'</div>'; }
@@ -1348,6 +1349,8 @@ VISTAS.atividade = function(){
   if(sond(a)) h+=presencas(a);
   if(a.presentes && a.inicio && a.inicio<=S.d.hoje && a.estado!=='cancelada') h+=quemFoi(a);
   if(PAIS()) return h+'</div>';
+  if(S.d.avRes&&S.d.avRes.ativ&&S.d.avRes.ativ[a.id]) h+='<div class="cartao"><h3>Avaliação</h3>'+resumoAvHtml(S.d.avRes.ativ[a.id])+'</div>';
+  else if(a.avaliar&&ED()) h+='<div class="cartao"><div class="mut peq">Avaliação anónima pedida a quem foi, depois de a atividade acabar.</div></div>';
   h+='<div class="cartao"><h3>Responsáveis</h3>'+(rs.length?'<div class="pessoas">'+rs.map(function(id){ var p=pessoa(id); return p?'<span class="linha" style="gap:6px;background:#F4F6FB;border-radius:999px;padding:3px 10px 3px 3px">'+avatar(p).replace('class="av"','class="av" style="width:28px;height:28px;font-size:11px"')+'<span class="peq" style="font-weight:600">'+esc(nomeV(p))+'</span></span>':''; }).join('')+'</div>'
     :(a.responsavel?'<b>'+esc(a.responsavel)+'</b>':'<div class="vazio" style="padding:8px">Ainda sem responsáveis.</div>'))+'</div>';
   var ts=a.tarefas||[];
@@ -1392,6 +1395,7 @@ VISTAS.editarAtividade = function(){
     (a._pm?'':(a._md||(a.fim&&a.fim>a.inicio))?'<label>Último dia</label><input id="aF" type="date" class="campo" value="'+esc(a.fim||'')+'" onchange="S.rasA.fim=this.value">':'')+
     (a._pm?'':'<div class="chips" style="margin-top:10px;flex-wrap:wrap">'+((a._hf||a.horaFim)?'':'<button class="chip" onclick="maisCampo(\'_hf\')">+ hora de fim</button>')+((a._md||(a.fim&&a.fim>a.inicio))?'':'<button class="chip" onclick="maisCampo(\'_md\')">+ dura mais de um dia</button>')+'</div>')+
     '<label style="display:flex;gap:8px;align-items:center;color:var(--texto);font-weight:500;margin-top:14px"><input type="checkbox" id="aD" '+(a.destaque?'checked':'')+' onchange="S.rasA.destaque=this.checked"> Destacar no Início: "Reserva já a data"</label>'+
+    '<label style="display:flex;gap:8px;align-items:center;color:var(--texto);font-weight:500;margin-top:10px"><input type="checkbox" id="aAv" '+(a.avaliar?'checked':'')+' onchange="S.rasA.avaliar=this.checked"> Pedir avaliação no fim (anónima, de 1 a 5)</label>'+
     '<div class="dois"><div><label>Local</label><input id="aL" class="campo" value="'+esc(a.local)+'" onchange="S.rasA.local=this.value"></div>'+
     '<div><label>Estado</label><select id="aE" class="campo" onchange="S.rasA.estado=this.value">'+['planeada','confirmada','feita','cancelada'].map(function(x){return '<option '+(x===a.estado?'selected':'')+'>'+x+'</option>';}).join('')+'</select></div></div>'+
     ((a._lv||a.levar)?'<label>O que levar</label><textarea id="aLv" class="campo" placeholder="Ex.: lanche, saco-cama, 5 €" onchange="S.rasA.levar=this.value">'+esc(a.levar||'')+'</textarea>':'<div class="chips" style="margin-top:10px"><button class="chip" onclick="maisCampo(\'_lv\')">+ o que levar</button></div>')+
@@ -1421,10 +1425,10 @@ function alternaResp(id){ var l=S.rasA.responsaveis, i=l.indexOf(id); if(i>=0) l
 function gravaAtividade(){
   var a=S.rasA;
   ['aT','aI','aF','aL','aO','aN','aLv'].forEach(function(k){ var e=$('#'+k); if(e) a[{aT:'titulo',aI:'inicio',aF:'fim',aL:'local',aO:'orcamento',aN:'notas',aLv:'levar'}[k]]=e.value; });
-  a.categoria=$('#aCat').value; a.publico=ED()?$('#aPub').value:'juvenis'; a.estado=$('#aE').value; a.hora=$('#aH')?$('#aH').value:''; a.horaFim=$('#aHF')?$('#aHF').value:''; if(!$('#aF')) a.fim=a.inicio; a.sondagem=true; a.destaque=$('#aD').checked;
+  a.categoria=$('#aCat').value; a.publico=ED()?$('#aPub').value:'juvenis'; a.estado=$('#aE').value; a.hora=$('#aH')?$('#aH').value:''; a.horaFim=$('#aHF')?$('#aHF').value:''; if(!$('#aF')) a.fim=a.inicio; a.sondagem=true; a.destaque=$('#aD').checked; a.avaliar=!!($('#aAv')&&$('#aAv').checked);
   if(a._pm){ a.ano=$('#aAno').value; a.mes=$('#aMes').value; a.inicio=''; a.fim=''; a.hora=''; a.horaFim=''; } else { a.mes=''; if(!/^\d{4}-\d{2}-\d{2}$/.test(a.inicio||'')) return toast('Falta a data (ou marca "Data ainda por marcar").'); }
   var o={id:S.p.id||'',publico:a.publico||'todos',ano:a._pm?a.ano:String(a.inicio||'').slice(0,4),mes:a._pm?(+a.mes||0):0,destaque:!!a.destaque,titulo:a.titulo,categoria:a.categoria,inicio:a.inicio,fim:a.fim,local:a.local,responsavel:a.responsavel||'',
-    estado:a.estado,orcamento:a.orcamento,notas:a.notas,levar:a.levar||'',responsaveis:a.responsaveis,hora:a.hora||'',horaFim:a.horaFim||'',sondagem:!!a.sondagem,tarefas:a.tarefas.filter(function(t){return String(t.t||'').trim();})};
+    estado:a.estado,orcamento:a.orcamento,notas:a.notas,levar:a.levar||'',responsaveis:a.responsaveis,hora:a.hora||'',horaFim:a.horaFim||'',sondagem:!!a.sondagem,avaliar:!!a.avaliar,tarefas:a.tarefas.filter(function(t){return String(t.t||'').trim();})};
   if(!String(o.titulo||'').trim()) return toast('Falta o título.');
   var lid=o.id||tmpId();
   gravar('guardarAtividade',[S.tk,o],function(){
@@ -1703,7 +1707,7 @@ VISTAS.grupo = function(){
   var eu=pessoa(S.d.eu.id);
   h+='<div class="pag">';
   var mp=S.d.meus||{}, iaE=idade(mp.nascimento), faltaEE=iaE!=null&&iaE<18&&(!mp.eeNome||!mp.eeTel);
-  h+='<div class="grelha" style="margin-top:10px"><button class="btn" onclick="ir(\'historia\')">A nossa história</button><button class="btn" onclick="'+(S.d.estatutos?'ir(\'estatutos\')':'toast(\'Os estatutos ainda não foram colocados.\')')+'">Estatutos</button></div><button class="btn sec larga" style="margin-top:10px" onclick="ir(\'quiz\')">Quiz JAM e ranking</button><button class="btn sec larga" style="margin-top:10px" onclick="ir(\'pedidos\')">Pedidos'+(nNotif()?' ('+nNotif()+')':'')+'</button>';
+  h+='<div class="grelha" style="margin-top:10px"><button class="btn" onclick="ir(\'historia\')">A nossa história</button><button class="btn" onclick="'+(S.d.estatutos?'ir(\'estatutos\')':'toast(\'Os estatutos ainda não foram colocados.\')')+'">Estatutos</button></div><button class="btn sec larga" style="margin-top:10px" onclick="ir(\'quiz\')">Quiz JAM e ranking</button><button class="btn sec larga" style="margin-top:10px" onclick="ir(\'pedidos\')">Pedidos'+(nNotif()?' ('+nNotif()+')':'')+'</button><button class="btn sec larga" style="margin-top:10px" onclick="ir(\'nota\')">Deixar uma nota à direção</button>';
   if(eu) h+='<div class="item" onclick="ir(\''+(faltaEE?'editarPerfil':'perfil')+'\',{id:\''+eu.id+'\'})" style="border:2px solid var(--amarelo)">'+avatar(eu)+'<div class="meio"><div class="nome">O meu perfil</div><div class="mut peq">'+(faltaEE?'<b style="color:#A61E25">Falta o contacto do encarregado de educação</b>':(eu.temFoto?'Foto, percurso e contactos':'Põe a tua foto e o teu percurso'))+'</div></div><span>›</span></div>';
   h+='<div class="pesq" style="margin-top:10px"><input id="gq" placeholder="Procurar membro…" value="'+esc(S.gq||'')+'" oninput="S.gq=this.value;filtraGrupo()"></div>';
   h+='<select class="campo" style="margin-top:10px" onchange="S.fGrupo=this.value;render()">'+[['todos','Todos'],['juv','Juvenis'],['jov','Jovens'],['jam','JAMistas'],['pre','Pré-JAMistas'],['dir','Direção']].map(function(c){
@@ -1918,10 +1922,10 @@ function apagaMarco(mid){ toast('Apagar este marco?','Apagar',function(){ gravar
 function apagaCargo(cid){ toast('Apagar este cargo?','Apagar',function(){ gravar('apagarCargo',[S.tk,cid],function(){ S.d.cargos=S.d.cargos.filter(function(x){return x.id!==cid;}); }); }); }
 
 /* ---------- v27: pedidos (membro propõe, alguém confirma) e notificações ---------- */
-var NOME_TIPO={letra:'Correção de letra',musica:'Música nova',ideia:'Ideia de atividade',quiz:'Pergunta do quiz',dados:'Mudança de dados',foto:'Foto para a história',marco:'Marco do percurso'};
+var NOME_TIPO={nota:'Nota para a direção',letra:'Correção de letra',musica:'Música nova',ideia:'Ideia de atividade',quiz:'Pergunta do quiz',dados:'Mudança de dados',foto:'Foto para a história',marco:'Marco do percurso'};
 var CAMPO_N={nascimento:'Data de nascimento',seccao:'Secção',eeNome:'Encarregado',eeParentesco:'Parentesco',eeTel:'Telemóvel do encarregado'};
 function novosPed(){ var pv=(S.d&&S.d.pVisto)||''; return ((S.d&&S.d.meusPedidos)||[]).filter(function(p){return p.estado!=='pendente'&&p.resolvidoEm&&p.resolvidoEm>pv;}); }
-function nNotif(){ if(!S.d) return 0; if(S.d.pais) return (S.d.avisos||[]).length; return (S.d.porConfirmar||[]).length+novosPed().length; }
+function nNotif(){ if(!S.d) return 0; if(S.d.pais) return (S.d.avisos||[]).length+novosPed().length; return (S.d.porConfirmar||[]).length+novosPed().length; }
 function cartaoPedidos(){
   var c=(S.d.porConfirmar||[]).length, n=novosPed().length, e=(S.d.meusPedidos||[]).filter(function(p){return p.estado==='pendente';}).length;
   if(!c&&!n&&!e) return '';
@@ -1929,6 +1933,7 @@ function cartaoPedidos(){
   return '<div class="cartao toca" style="'+(c||n?'border:2px solid var(--amarelo);':'')+'cursor:pointer" onclick="ir(\'pedidos\')"><div class="linha entre"><div><b>Pedidos</b><div class="mut peq">'+L.join(' · ')+'</div></div><span>›</span></div></div>';
 }
 function descPed(p){ var d=p.dados||{};
+  if(p.tipo==='nota') return '<span style="white-space:pre-wrap">'+esc(d.texto||'')+'</span>';
   if(p.tipo==='letra') return esc(d.nome||'');
   if(p.tipo==='musica') return esc(d.nome||'')+(d.momentos&&d.momentos.length?' · '+esc(d.momentos.join(', ')):'');
   if(p.tipo==='ideia') return esc(d.titulo||'')+(d.mes?' · '+MESES_L[d.mes-1]:'')+(d.ano?' '+esc(d.ano):'');
@@ -1937,7 +1942,8 @@ function descPed(p){ var d=p.dados||{};
   if(p.tipo==='foto') return 'Ano '+esc(d.ano||'por indicar')+(d.legenda?' · '+esc(d.legenda):'');
   if(p.tipo==='marco') return esc(d.tipo||'')+' · '+esc(dataOuAno(d.data));
   return ''; }
-function estadoPed(p){ if(p.estado==='pendente') return '<span class="estado pendente" style="text-transform:none">À espera de '+esc(p.quemConfirma||'confirmação')+'</span>';
+function estadoPed(p){ if(p.tipo==='nota') return '<span class="estado '+(p.estado==='pendente'?'pendente':'aprovado')+'" style="text-transform:none">'+(p.estado==='pendente'?'Enviada':p.estado==='aceite'?'Lida pela direção':'Arquivada')+'</span>'+(p.nota?'<div class="mut peq">'+esc(p.nota)+'</div>':'');
+  if(p.estado==='pendente') return '<span class="estado pendente" style="text-transform:none">À espera de '+esc(p.quemConfirma||'confirmação')+'</span>';
   return '<span class="estado '+(p.estado==='aceite'?'aprovado':'recusado')+'" style="text-transform:none">'+(p.estado==='aceite'?'Aceite':'Recusado')+'</span>'+(p.por?' <span class="mut peq">por '+esc(String(p.por).split(' ')[0])+'</span>':'')+(p.nota?'<div class="mut peq">'+esc(p.nota)+'</div>':''); }
 function cartaoConfirmar(p){ var d=p.dados||{}, id=p.id, extra='';
   if(p.tipo==='letra'||p.tipo==='musica') extra=(d.texto?'<details style="margin-top:6px"><summary class="peq" style="cursor:pointer">Ver a letra proposta</summary><div class="letra" style="--fs:14px;margin-top:6px">'+formataLetra(d.texto)+'</div></details>':'')+(d.link?'<div class="peq"><a href="'+esc(d.link)+'" target="_blank">Link</a></div>':'');
@@ -1948,20 +1954,82 @@ function cartaoConfirmar(p){ var d=p.dados||{}, id=p.id, extra='';
   if(p.tipo==='quiz') extra+='';
   return '<div class="cartao"><div class="mut peq">'+esc(NOME_TIPO[p.tipo]||p.tipo)+' · '+esc(p.quem)+' · '+esc(String(p.quando).slice(0,10).split('-').reverse().join('/'))+'</div><div style="margin-top:4px">'+descPed(p)+'</div>'+extra+
     '<input id="pn_'+id+'" class="campo" style="margin-top:8px" placeholder="Nota para '+esc(String(p.quem).split(' ')[0])+' (opcional)">'+
-    '<div class="btns"><button class="btn" onclick="resolvePed(\''+id+'\',\'aceitar\')">'+(p.tipo==='ideia'?'Passar a atividade':p.tipo==='marco'?'Confirmar':'Aceitar')+'</button><button class="btn perigo" onclick="resolvePed(\''+id+'\',\'recusar\')">Recusar</button></div></div>'; }
+    (p.tipo==='nota'?'<div class="btns"><button class="btn" onclick="resolvePed(\''+id+'\',\'aceitar\')">Marcar como lida</button></div></div>':
+    '<div class="btns"><button class="btn" onclick="resolvePed(\''+id+'\',\'aceitar\')">'+(p.tipo==='ideia'?'Passar a atividade':p.tipo==='marco'?'Confirmar':'Aceitar')+'</button><button class="btn perigo" onclick="resolvePed(\''+id+'\',\'recusar\')">Recusar</button></div></div>'); }
 function resolvePed(id,acao){ var a=$('#pa_'+id), n=$('#pn_'+id), ex={ano:a?a.value:'',nota:n?n.value.trim():''};
-  gravar('resolverPedido',[S.tk,id,acao,ex],function(){ S.d.porConfirmar=(S.d.porConfirmar||[]).filter(function(x){return x.id!==id;}); },function(r){ toast(acao==='recusar'?'Recusado':r&&r.alvo&&/^a/.test(r.alvo)?'Atividade criada (data por marcar)':'Confirmado'); }); }
+  gravar('resolverPedido',[S.tk,id,acao,ex],function(){ S.d.porConfirmar=(S.d.porConfirmar||[]).filter(function(x){return x.id!==id;}); },function(r){ toast(acao==='recusar'?'Recusado':r&&r.estado==='aceite'&&!r.alvo?'Feito':r&&r.alvo&&/^a/.test(r.alvo)?'Atividade criada (data por marcar)':'Confirmado'); }); }
 VISTAS.pedidos=function(){
   var h=hero('', 'Pedidos', 'O que propuseste e o que tens para confirmar', "ir('inicio')")+'<div class="pag">';
   var C=S.d.porConfirmar||[], M=S.d.meusPedidos||[], nov={}; novosPed().forEach(function(p){ nov[p.id]=1; });
   if(C.length) h+='<h3 style="margin:14px 4px 6px">Por confirmar ('+C.length+')</h3>'+C.map(cartaoConfirmar).join('');
-  h+=perfisInc();
-  h+='<div class="cartao"><h3>Os meus pedidos</h3>'+(M.length?M.map(function(p){ return '<div style="padding:8px 0;border-bottom:1px solid var(--linha)'+(nov[p.id]?';background:#FFF6D6;border-radius:8px;padding-left:6px':'')+'"><div class="mut peq">'+esc(NOME_TIPO[p.tipo]||p.tipo)+' · '+esc(String(p.quando).slice(0,10).split('-').reverse().join('/'))+'</div><div>'+descPed(p)+'</div><div style="margin-top:4px">'+estadoPed(p)+'</div></div>'; }).join('')
+  h+=perfisInc()+avaliacoesDir();
+  h+='<div class="cartao"><h3>Os meus pedidos</h3>'+(M.length?M.map(function(p){ return '<div style="padding:8px 0;border-bottom:1px solid var(--linha)'+(nov[p.id]?';background:#FFF6D6;border-radius:8px;padding-left:6px':'')+'"><div class="mut peq">'+esc(NOME_TIPO[p.tipo]||p.tipo)+' · '+esc(String(p.quando).slice(0,10).split('-').reverse().join('/'))+'</div><div>'+descPed(p)+'</div><div style="margin-top:4px">'+estadoPed(p)+(p.estado==='pendente'&&(p.tipo==='musica'||p.tipo==='ideia')?'<div class="mut peq" style="margin-top:4px">'+OBRIG_SUG+'</div>':'')+'</div></div>'; }).join('')
     :'<div class="vazio">Ainda não propuseste nada. Podes sugerir músicas, correções de letras, atividades, perguntas do quiz, fotos e marcos do teu percurso.</div>')+'</div>';
-  h+='<div class="grelha"><button class="btn sec" onclick="ir(\'sugerir\',{tipo:\'ideia\'})">Sugerir atividade</button><button class="btn sec" onclick="ir(\'sugerir\',{tipo:\'musica\'})">Sugerir música</button></div>';
+  h+='<div class="grelha"><button class="btn sec" onclick="ir(\'sugerir\',{tipo:\'ideia\'})">Sugerir atividade</button><button class="btn sec" onclick="ir(\'sugerir\',{tipo:\'musica\'})">Sugerir música</button></div><button class="btn sec larga" style="margin-top:10px" onclick="ir(\'nota\')">Deixar uma nota à direção</button>';
   if(novosPed().length) S.aposRender=function(){ S.d.pVisto=new Date().toISOString(); guarda('jam_d',JSON.stringify(S.d)); call('vistoPedidos',S.tk).catch(function(){}); renderNav(); };
   return h+'</div>';
 };
+/* ---------- v28c2: avaliações anónimas (escala única de 1 a 5), notas para a direção, reconhecimentos ---------- */
+var OBRIG_SUG='Obrigado pela sugestão! Vamos ter em consideração se fizer sentido para o grupo.';
+var CARAS=['😞','🙁','😐','🙂','😄'], CARAS_L=['Muito mal','Mal','Assim-assim','Bem','Muito bem'], NUM_L=['Nada útil','Pouco útil','Razoável','Útil','Muito útil'];
+function cartoesAv(){ var d=S.d, h='', A=d.avPend||[];
+  if(A.length){ var x=A[0]; h+='<div class="cartao toca" style="border:2px solid var(--amarelo);cursor:pointer" onclick="ir(\'avaliar\',{tipo:\'ativ\',id:\''+x.id+'\'})"><div class="linha entre"><div><b>Como correu '+esc(x.titulo)+'?</b><div class="mut peq">'+(PAIS()?'Dá a tua opinião de pai/mãe. ':'')+'É anónimo e demora 10 segundos.'+(A.length>1?' Tens mais '+(A.length-1)+' por avaliar.':'')+'</div></div><span>›</span></div></div>'; }
+  if(d.avApp && le('jam_avAppAdia')!==d.avApp) h+='<div class="cartao toca" style="cursor:pointer" onclick="ir(\'avaliar\',{tipo:\'app\'})"><div class="linha entre"><div><b>O que achas da app?</b><div class="mut peq">Uma pergunta anónima para a melhorarmos.</div></div><span>›</span></div></div>';
+  var rc=(Array.isArray(d.reconh)?d.reconh:[]).filter(function(x){ return !le('jam_rec_'+d.eu.id+'_'+x.k); })[0];
+  if(rc) h+='<div class="cartao" style="background:#EEF4FF;border:2px solid var(--coral2)"><b>Obrigado!</b><div style="margin-top:4px">'+esc(rc.t)+'</div><button class="btn mini" style="margin-top:8px" onclick="guarda(\'jam_rec_'+d.eu.id+'_'+esc(rc.k)+'\',\'1\');render()">Fechar</button></div>';
+  return h; }
+function escalaHtml(tipo){ var c=tipo==='ativ';
+  return '<div class="escala" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px">'+[1,2,3,4,5].map(function(v){
+    return '<button type="button" class="escB" data-v="'+v+'" onclick="S.avV='+v+';document.querySelectorAll(\'.escB\').forEach(function(b){b.classList.toggle(\'on\',+b.dataset.v===S.avV);})" style="min-width:0;border:2px solid var(--linha);background:#fff;border-radius:12px;padding:8px 2px;cursor:pointer;font:inherit;color:var(--texto)">'+
+      '<div style="font-size:'+(c?'26px':'22px')+';font-weight:600;line-height:1.2">'+(c?CARAS[v-1]:v)+'</div><div style="font-size:11px;line-height:1.2;margin-top:2px">'+(c?CARAS_L:NUM_L)[v-1]+'</div></button>'; }).join('')+'</div>'; }
+VISTAS.avaliar=function(){ S.editar=true; var p=S.p, t=p.tipo==='app'?'app':'ativ', a=t==='ativ'?((S.d.avPend||[]).filter(function(x){return x.id===p.id;})[0]):null;
+  S.avV=0;
+  var h=hero('azul', t==='app'?'Avaliar a app':'Avaliar a atividade', t==='app'?'JAM - Geraz do Lima':(a?esc(a.titulo):''), "atras()")+'<div class="pag"><div class="cartao">';
+  if(t==='ativ'&&!a) return h+'<div class="vazio">Esta atividade já foi avaliada ou já não está para avaliar.</div></div></div>';
+  if(t==='app'&&!S.d.avApp) return h+'<div class="vazio">A avaliação da app não está aberta.</div></div></div>';
+  h+='<b>'+(t==='app'?'De 1 a 5, quanto te ajuda a app no dia a dia da JAM?':'Como correu '+esc(a.titulo)+'?')+'</b>'+escalaHtml(t)+
+    '<label>'+(t==='app'?'O que mudavas ou acrescentavas? (opcional)':'O que correu bem e o que podemos melhorar? (opcional)')+'</label><textarea id="avT" class="campo" maxlength="500"></textarea>'+
+    '<div class="mut peq" style="margin-top:6px">É anónimo: ninguém, nem a direção, fica a saber quem respondeu. Se não quiseres ser reconhecido, não escrevas o teu nome nem pormenores teus.</div>'+
+    '<div class="btns"><button class="btn" id="avEnv" onclick="enviaAv(\''+t+'\',\''+(a?a.id:'')+'\')">Enviar</button>'+
+    (t==='ativ'?'<button class="btn sec" onclick="enviaAv(\'ativ\',\''+a.id+'\',true)">Não fui</button>':'<button class="btn sec" onclick="guarda(\'jam_avAppAdia\',S.d.avApp);ir(\'inicio\')">Agora não</button>')+'</div>';
+  return h+'</div></div>'; };
+function enviaAv(t,id,naoFui){ if(!naoFui&&!S.avV) return toast('Escolhe uma opção de 1 a 5.'); var b=$('#avEnv'); if(b) b.disabled=true;
+  var tx=naoFui?'':($('#avT')?$('#avT').value.trim():'');
+  ocupado(1); call('avaliar',S.tk,t,id,naoFui?0:S.avV,tx,!!naoFui).then(function(){ ocupado(-1);
+    if(t==='ativ') S.d.avPend=(S.d.avPend||[]).filter(function(x){return x.id!==id;}); else S.d.avApp='';
+    guarda('jam_d',JSON.stringify(S.d)); toast(naoFui?'Obrigado, fica registado.':'Obrigado pela tua opinião!'); ir(PAIS()?'atividades':'inicio'); carregar(true);
+  }).catch(function(e){ ocupado(-1); if(b) b.disabled=false; erro(e); }); }
+VISTAS.nota=function(){ S.editar=true;
+  var h=hero('azul','Nota para a direção','Uma ideia, uma informação ou um feedback',"atras()")+'<div class="pag"><div class="cartao">';
+  h+='<label style="margin-top:0">A tua nota</label><textarea id="ntT" class="campo" maxlength="1000" style="min-height:140px" placeholder="Ex.: podíamos ensaiar ao sábado de manhã."></textarea>'+
+    '<div class="mut peq" style="margin-top:6px">Vai para a direção com o teu nome, para te poderem responder. Para sugerir músicas ou atividades usa '+(PAIS()?'esta nota.':'"Sugerir" em Pedidos.')+'</div>'+
+    '<div class="btns"><button class="btn" id="ntEnv" onclick="enviaNota()">Enviar</button><button class="btn sec" onclick="atras()">Cancelar</button></div></div></div>';
+  return h; };
+function enviaNota(){ var t=($('#ntT')||{}).value||''; if(t.replace(/\s/g,'').length<3) return toast('Escreve a tua nota.'); var b=$('#ntEnv'); if(b) b.disabled=true;
+  ocupado(1); call('proporPedido',S.tk,'nota',{texto:t.trim()},'').then(function(){ ocupado(-1); toast('Obrigado! A direção vai ler a tua nota.'); return carregar(true); })
+    .then(function(){ ir(PAIS()?'historia':'pedidos'); }).catch(function(e){ ocupado(-1); if(b) b.disabled=false; erro(e); }); }
+function notasPaisHtml(){ var M=S.d.meusPedidos||[];
+  if(novosPed().length) S.aposRender=function(){ S.d.pVisto=new Date().toISOString(); guarda('jam_d',JSON.stringify(S.d)); call('vistoPedidos',S.tk).catch(function(){}); renderNav(); };
+  return '<div class="cartao"><h3>Falar com a direção</h3><div class="mut peq" style="margin:-4px 0 8px">Deixa uma ideia, uma informação ou um feedback.</div>'+
+    M.slice(0,5).map(function(p){ return '<div style="padding:8px 0;border-bottom:1px solid var(--linha)"><div class="mut peq">'+esc(String(p.quando).slice(0,10).split('-').reverse().join('/'))+'</div><div>'+descPed(p)+'</div><div style="margin-top:4px">'+estadoPed(p)+'</div></div>'; }).join('')+
+    '<button class="btn sec larga" style="margin-top:10px" onclick="ir(\'nota\')">Deixar uma nota</button></div>'; }
+function resumoAvHtml(o){
+  if(o&&o.ate) return '<div class="mut peq">'+o.n+' resposta'+(o.n===1?'':'s')+' até agora. '+(o.ate==='fecho'?'Os resultados aparecem quando fechares a avaliação':'Os resultados aparecem a '+esc(o.ate.split('-').reverse().join('/')))+', para manter o anonimato.</div>';
+  if(!o||o.n<3) return '<div class="mut peq">'+((o&&o.n)||0)+' resposta'+((o&&o.n)===1?'':'s')+'. Os resultados aparecem a partir de 3 respostas, para manter o anonimato.</div>';
+  var mx=Math.max.apply(null,o.dist)||1, h='<div class="linha" style="gap:10px;align-items:baseline;flex-wrap:wrap"><b style="font-size:26px">'+String(o.media).replace('.',',')+'</b><span class="mut">de 5 · '+o.n+' respostas'+(o.pais?' ('+o.pais+' de pais)':'')+'</span></div>';
+  h+=[5,4,3,2,1].map(function(v){ var n=o.dist[v-1]; return '<div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span style="width:26px;text-align:center">'+CARAS[v-1]+'</span><div style="flex:1;min-width:0;background:#F4F6FB;border-radius:6px;height:12px"><div style="width:'+Math.round(n/mx*100)+'%;height:12px;border-radius:6px;background:'+(v>=4?'var(--coral)':v===3?'#9AA8C2':'var(--amarelo)')+'"></div></div><span class="peq" style="width:22px;text-align:right">'+n+'</span></div>'; }).join('');
+  h+='<div class="peq" style="margin-top:8px">Satisfeitos (4–5): <b>'+o.bons+'%</b> · Insatisfeitos (1–2): <b>'+o.maus+'%</b> · Índice: <b>'+(o.indice>0?'+':'')+o.indice+'</b></div>';
+  if(o.coment) h+=o.coment.length?'<details style="margin-top:8px"><summary class="peq" style="cursor:pointer">Comentários ('+o.coment.length+')</summary>'+o.coment.map(function(c){ return '<div style="padding:6px 0;border-bottom:1px solid var(--linha)"><span>'+CARAS[c.v-1]+'</span> <span style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(c.t)+'</span>'+(c.q?' <span class="mut peq">· pai/mãe</span>':'')+'</div>'; }).join('')+'</details>':'<div class="mut peq" style="margin-top:6px">Sem comentários.</div>';
+  return h; }
+function avaliacoesDir(){ var R=S.d.avRes, adm=S.d.admin; if(!R&&!adm) return '';
+  var h='<div class="cartao"><h3>Avaliações</h3><div class="mut peq" style="margin:-4px 0 8px">Anónimas, de 1 a 5. Os resultados aparecem quando a avaliação fecha e com 3 ou mais respostas.</div>';
+  var ids=R?Object.keys(R.ativ||{}):[], at=ids.map(function(id){ return S.d.atividades.filter(function(a){return a.id===id;})[0]; }).filter(Boolean).sort(function(a,b){ return String(b.fim||b.inicio).localeCompare(String(a.fim||a.inicio)); });
+  h+=at.length?at.map(function(a){ return '<details style="padding:6px 0;border-bottom:1px solid var(--linha)"><summary style="cursor:pointer"><b>'+esc(a.titulo)+'</b> <span class="mut peq">'+esc(dataBonita(a.fim||a.inicio))+' · '+R.ativ[a.id].n+' resp.</span></summary><div style="margin-top:6px">'+resumoAvHtml(R.ativ[a.id])+'</div></details>'; }).join(''):'<div class="vazio" style="padding:8px">Ainda nenhuma atividade pediu avaliação. Ao criar uma atividade, marca "Pedir avaliação no fim".</div>';
+  var ap=R?Object.keys(R.app||{}).sort().reverse():[];
+  if(ap.length||adm) h+='<h3 style="margin-top:14px">A app</h3>'+ap.map(function(r){ return '<details style="padding:6px 0;border-bottom:1px solid var(--linha)"><summary style="cursor:pointer">Ronda de '+esc(r.slice(0,10).split('-').reverse().join('/'))+' <span class="mut peq">· '+R.app[r].n+' resp.</span></summary><div style="margin-top:6px">'+resumoAvHtml(R.app[r])+'</div></details>'; }).join('');
+  if(adm) h+='<button class="btn sec larga" style="margin-top:10px" onclick="abreAvApp('+(S.d.avAppRonda?'false':'true')+')">'+(S.d.avAppRonda?'Fechar a avaliação da app (aberta desde '+esc(S.d.avAppRonda.slice(0,10).split('-').reverse().join('/'))+')':'Pedir a todos que avaliem a app')+'</button>';
+  return h+'</div>'; }
+function abreAvApp(abrir){ gravar('guardarAvApp',[S.tk,abrir],function(){ S.d.avAppRonda=abrir?S.d.hoje+' 00:00':''; },function(){ toast(abrir?'Pedido aberto: aparece no Início de todos.':'Avaliação da app fechada.'); }); }
 /* ---------- v28c1: perfis incompletos (secretários e admins) ---------- */
 var FALTA_L={nascimento:'data de nascimento',entrada:'ano de entrada',seccao:'secção',encarregado:'encarregado de educação',email:'email'};
 function nomeInc(x){ var g=(S.d.grupoLista||[]).filter(function(m){ return m.id===x.id; })[0]; return g?nomeV(g):x.nome; }
@@ -2008,7 +2076,7 @@ function gravaCompletarDe(id){
 }
 VISTAS.sugerir=function(){
   var t=S.p.tipo||'ideia', T={musica:'Sugerir uma música',ideia:'Sugerir uma atividade',quiz:'Sugerir uma pergunta'};
-  var h=hero('azul', T[t]||'Sugerir', 'Quem confirma: '+({musica:'a direção',ideia:'a direção',quiz:'um admin'}[t]||''), "atras()")+'<div class="pag"><div class="cartao">', a=+String(S.d.hoje).slice(0,4);
+  var h=hero('azul', T[t]||'Sugerir', 'Quem vê: '+({musica:'a direção (presidência e dinamizadores)',ideia:'a direção (presidência e dinamizadores)',quiz:'um admin'}[t]||''), "atras()")+'<div class="pag"><div class="cartao">', a=+String(S.d.hoje).slice(0,4);
   if(t==='musica') h+='<label style="margin-top:0">Nome da música</label><input id="sgN" class="campo"><label>Momento da missa</label><select id="sgM" class="campo"><option value="">Não sei</option>'+S.d.momentos.map(function(m){return '<option>'+esc(m)+'</option>';}).join('')+'</select>'+
     '<label>Link para ouvir (opcional)</label><input id="sgL" class="campo" inputmode="url" placeholder="https://…"><label>Letra e acordes (opcional)</label><textarea id="sgT" class="campo" style="min-height:160px;font-family:monospace"></textarea>';
   if(t==='ideia') h+='<label style="margin-top:0">O que propões?</label><input id="sgN" class="campo" placeholder="Ex.: caminhada até ao Santuário"><div class="dois"><div><label>Ano</label><select id="sgA" class="campo"><option>'+a+'</option><option>'+(a+1)+'</option></select></div><div><label>Mês (se souberes)</label><select id="sgM" class="campo"><option value="">Não sei</option>'+MESES_L.map(function(m,i){return '<option value="'+(i+1)+'">'+m+'</option>';}).join('')+'</select></div></div><label>Ideias e detalhes (opcional)</label><textarea id="sgT" class="campo"></textarea>';
@@ -2021,7 +2089,7 @@ function enviaSug(t){ var v=function(i){ var e=$('#'+i); return e?e.value.trim()
   if(t==='quiz') d={p:v('sgN'),c:v('sgC'),e:[v('sgE1'),v('sgE2'),v('sgE3')].filter(String)};
   if(!v('sgN')) return toast('Falta o principal.');
   if(t==='quiz'&&(!d.c||d.e.length<2)) return toast('Falta a resposta certa e 2 erradas.');
-  ocupado(1); call('proporPedido',S.tk,t,d,'').then(function(){ ocupado(-1); toast('Enviado. Vais ver a resposta em Pedidos.'); return carregar(true); }).then(function(){ ir('pedidos'); }).catch(function(e){ ocupado(-1); erro(e); }); }
+  ocupado(1); call('proporPedido',S.tk,t,d,'').then(function(){ ocupado(-1); toast(t==='quiz'?'Enviado. Vais ver a resposta em Pedidos.':OBRIG_SUG); return carregar(true); }).then(function(){ ir('pedidos'); }).catch(function(e){ ocupado(-1); erro(e); }); }
 function abrePropL(){ var id=S.p.id; S.propL=id; if((S.cacheTexto||{})[id]==null&&musica(id).temTexto) call('textoMusica',S.tk,id).then(function(t){ S.cacheTexto=S.cacheTexto||{}; S.cacheTexto[id]=t; render(); }).catch(erro); render(); setTimeout(function(){ var e=$('#pl'); if(e) e.scrollIntoView({block:'center'}); },80); }
 function propLHtml(m,tx){ return '<div style="border-top:1px dashed var(--linha);margin-top:10px;padding-top:6px"><div class="mut peq">Corrige a letra ou os acordes (notação portuguesa: Dó, Ré-, Mi7…). Quem trata das músicas confirma.</div>'+
   '<textarea id="pl" class="campo" style="min-height:220px;font-family:monospace">'+esc(tx||'')+'</textarea><input id="plN" class="campo" style="margin-top:6px" placeholder="O que mudaste? (opcional)">'+

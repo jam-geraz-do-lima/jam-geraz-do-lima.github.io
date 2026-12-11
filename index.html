@@ -117,6 +117,14 @@ a{color:var(--coral)}
 .pesq{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:4px 6px 4px 14px;box-shadow:0 6px 20px rgba(11,31,58,.12);margin-top:-22px;position:relative;z-index:2}
 .pesq input{border:0;outline:0;flex:1;padding:11px 0;background:transparent;font-weight:500}
 .pesq span{color:var(--suave)}
+.letras{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:12px 0 4px}
+.letras button{min-width:36px;height:36px;border-radius:9px;border:1px solid var(--linha);background:#fff;font-weight:600;color:var(--noite);cursor:pointer}
+.sepL{margin:16px 4px 2px;font-weight:600;color:var(--coral);scroll-margin-top:80px}
+details.grupoM>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;background:#fff;border-radius:12px;box-shadow:var(--sombra);border:1px solid #EDF1F7;margin:9px 0;cursor:pointer;font-weight:600}
+details.grupoM>summary::-webkit-details-marker{display:none}
+details.grupoM>summary .seta{transition:transform .15s;color:var(--suave)}
+details.grupoM[open]>summary .seta{transform:rotate(90deg)}
+details.grupoM>.dentro{padding-left:8px;border-left:3px solid var(--linha);margin-left:6px}
 label{display:block;font-weight:600;font-size:13px;margin:12px 0 5px;color:var(--suave)}
 .campo{width:100%;border:1px solid #D5DDEA;border-radius:10px;padding:11px 12px;background:#fff;outline:0}
 .campo:focus{border-color:var(--coral);box-shadow:0 0 0 3px rgba(30,91,216,.12)}
@@ -356,7 +364,7 @@ function letrasFundo(v){
   call('letras', S.tk).then(function(l){ S.aPedirLetras=false; S.cacheTexto=l.t; S.letrasV=l.v; guarda('jam_l', JSON.stringify(l)); })
     .catch(function(){ S.aPedirLetras=false; });
 }
-function sairLocal(){ S.presOk=false; S.dadosFrescos=false; S.respSessao={}; var fo=document.getElementById('folha'); if(fo) fo.remove(); guarda('jam_tk',null); guarda('jam_d',null); guarda('jam_l',null); S.tk=null; S.d=null; S.cacheTexto=null; S.letrasV=null; $('#nav').innerHTML=''; ecraEntrar(); }
+function sairLocal(){ S.presOk=false; S.dadosFrescos=false; S.respSessao={}; var fo=document.getElementById('folha'); if(fo) fo.remove(); guarda('jam_tk',null); guarda('jam_d',null); guarda('jam_l',null); try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('jam_pinc_')===0) localStorage.removeItem(k); }); }catch(e){} S.tk=null; S.d=null; S.cacheTexto=null; S.letrasV=null; $('#nav').innerHTML=''; ecraEntrar(); }
 function sairTudo(){ var t=S.tk; guarda('jam_nome',null); guarda('jam_bio',null); guarda('jam_tel',null); sairLocal(); if(t) google.script.run.sair(t); }
 
 function entTopo(sub){
@@ -540,7 +548,7 @@ function renderNav(){
   tabs.push(['atividades','','Atividades'],['grupo','','Grupo']);
   if(S.d.pais) tabs=[['historia','','O grupo'],['contactos','','Contactos'],['atividades','','Atividades']];
   if(S.d.admin) tabs.push(['admin','','Admin']);
-  var base = {musica:'musicas',editarMusica:'musicas',missa:'missas',editarMissa:'missas',atividade:'atividades',editarAtividade:'atividades',perfil:'grupo',editarPerfil:'grupo',quiz:'inicio',pedidos:'inicio',sugerir:'inicio',completarPerfil:'inicio',historia:'grupo',contactos:'atividades',termo:'atividades'}[S.v] || S.v;
+  var base = {musica:'musicas',editarMusica:'musicas',missa:'missas',editarMissa:'missas',atividade:'atividades',editarAtividade:'atividades',perfil:'grupo',editarPerfil:'grupo',quiz:'inicio',pedidos:'inicio',sugerir:'inicio',completarPerfil:'inicio',completarDe:'inicio',historia:'grupo',contactos:'atividades',termo:'atividades'}[S.v] || S.v;
   if(S.d.pais) base={atividade:'atividades',termo:'atividades'}[S.v]||S.v;
   $('#nav').innerHTML='<div class="barra'+(tabs.length>5?' seis':'')+'">'+tabs.map(function(t){
     return '<button class="'+(base===t[0]?'on':'')+'" onclick="ir(\''+t[0]+'\')"><i>'+t[1]+'</i>'+t[2]+
@@ -632,8 +640,9 @@ VISTAS.inicio = function(){
   var px=proximaMissa();
   var mt0=minhasTarefas().length; var h = hero('', 'Olá, '+esc(nome)+' ', mt0?('Tens '+mt0+' coisa'+(mt0>1?'s':'')+' a teu cargo'):'Tudo pronto para cantar.');
   h+='<div class="pag">'+cartaoInstalar();
-  if(d.perfilFalta) h+='<div class="cartao toca" style="border:2px solid var(--amarelo);cursor:pointer" onclick="ir(\'completarPerfil\')"><div class="linha entre"><div><b>Completa o teu perfil</b><div class="mut peq">Data de nascimento e ano de entrada na JAM.</div></div><span>›</span></div></div>';
+  if(d.perfilFalta||(d.minhaFalta||[]).length) h+='<div class="cartao toca" style="border:2px solid var(--amarelo);cursor:pointer" onclick="ir(\'completarPerfil\')"><div class="linha entre"><div><b>Completa o teu perfil</b><div class="mut peq">Falta: '+esc(faltaTxt(d.minhaFalta&&d.minhaFalta.length?d.minhaFalta:['nascimento','entrada']))+'.</div></div><span>›</span></div></div>';
   h+=cartaoPedidos();
+  if((d.incompletos||[]).length) h+='<div class="cartao toca" style="cursor:pointer" onclick="S.incAb=true;ir(\'pedidos\')"><div class="linha entre"><div><b>Perfis por completar</b><div class="mut peq">'+d.incompletos.length+' membro'+(d.incompletos.length>1?'s':'')+' com dados em falta</div></div><span>›</span></div></div>';
   var mt=minhasTarefas();
   if(mt.length) h+='<div class="cartao" style="border:2px solid var(--amarelo)"><h3>És responsável · '+mt.length+'</h3>'+mt.map(function(x){
     if(x.resp) return '<div class="tarefa toca" onclick="ir(\'atividade\',{id:\''+x.a.id+'\'})"><div style="flex:1"><b>'+esc(x.a.titulo)+'</b><div class="mut peq">Responsável · '+esc(quando(x.a))+'</div></div><span>›</span></div>';
@@ -743,11 +752,10 @@ function sugestoes(n){
 /* ---------- Músicas ---------- */
 VISTAS.musicas = function(){
   var d=S.d, q=norm(S.filtro.q.trim()), mom=S.filtro.mom;
-  var lista=filtraMusicas(q,mom);
   var h=hero('azul','Cancioneiro ', d.musicas.length+' músicas · '+d.musicas.filter(function(m){return m.temTexto;}).length+' com letra');
   h+='<div class="pag"><div class="pesq"><span></span><input id="q" placeholder="Procurar pelo nome ou pela letra…" value="'+esc(S.filtro.q)+'" oninput="S.filtro.q=this.value;refazLista()"></div>';
   h+='<select class="campo" style="margin-top:12px" onchange="S.filtro.mom=this.value;render()"><option value="">Todos os momentos</option>'+d.momentos.map(function(m){ return '<option '+(mom===m?'selected':'')+'>'+esc(m)+'</option>'; }).join('')+'</select>';
-  h+='<div id="lista">'+listaMusicas(lista)+'</div>';
+  h+='<div id="lista">'+corpoMusicas()+'</div>';
   if(ED()) h+='<button class="fab" onclick="ir(\'editarMusica\',{})">+</button>';
   else h+='<button class="btn sec larga" style="margin-top:12px" onclick="ir(\'sugerir\',{tipo:\'musica\'})">Sugerir uma música nova</button>';
   return h+'</div>';
@@ -774,10 +782,31 @@ function listaMusicas(lista){
       (m.temTexto?'<span title="Tem letra"></span>':'')+(S.d.admin?'<span class="fresca" title="'+esc(f.t)+'" style="background:'+f.c+'"></span>':'')+'</div>';
   }).join('');
 }
-function refazLista(){
-  var q=norm(S.filtro.q.trim()), mom=S.filtro.mom;
-  $('#lista').innerHTML=listaMusicas(filtraMusicas(q,mom));
+function refazLista(){ $('#lista').innerHTML=corpoMusicas(); }
+/* v28c1: lista de músicas por momento (grupos fechados) ou A–Z (índice de letras); com pesquisa ou momento: lista simples */
+function modoM(){ if(!S.mModo) S.mModo=le('jam_mmodo')==='az'?'az':'momento'; return S.mModo; }
+function poeModoM(m){ S.mModo=m==='az'?'az':'momento'; guarda('jam_mmodo',S.mModo); refazLista(); }
+function letraDe(n){ var c=norm(String(n||'').trim()).charAt(0).toUpperCase(); return /[A-Z]/.test(c)?c:'#'; }
+function corpoMusicas(){
+  var q=norm(S.filtro.q.trim()), mom=S.filtro.mom, L=filtraMusicas(q,mom);
+  if(q||mom) return '<div class="mut peq" style="margin:10px 4px 0">'+L.length+' resultado'+(L.length===1?'':'s')+'</div>'+listaMusicas(L);
+  var md=modoM(), h='<div class="seg" style="margin-top:12px"><button class="'+(md==='momento'?'on':'')+'" onclick="poeModoM(\'momento\')">Por momento</button><button class="'+(md==='az'?'on':'')+'" onclick="poeModoM(\'az\')">A–Z</button></div>';
+  if(!L.length) return h+listaMusicas(L);
+  if(md==='az'){
+    var G={}, ord=[]; L.forEach(function(m){ var k=letraDe(m.nome); if(!G[k]){ G[k]=[]; ord.push(k); } G[k].push(m); });
+    ord.sort(function(a,b){ return a==='#'?1:b==='#'?-1:a<b?-1:1; });
+    h+='<div class="letras">'+ord.map(function(k){ return '<button onclick="saltaLetra(\''+k+'\')">'+k+'</button>'; }).join('')+'</div>';
+    return h+ord.map(function(k){ return '<div class="sepL" id="L_'+(k==='#'?'0':k)+'">'+k+'</div>'+listaMusicas(G[k]); }).join('');
+  }
+  S.mAb=S.mAb||{};
+  var grupos=S.d.momentos.map(function(n){ return {n:n,l:L.filter(function(m){ return m.momentos.indexOf(n)>=0; })}; });
+  grupos.push({n:'Sem momento',l:L.filter(function(m){ return !m.momentos.length || !m.momentos.some(function(x){ return S.d.momentos.indexOf(x)>=0; }); })});
+  h+='<div class="mut peq" style="margin:6px 4px 0;text-align:center">Toca num momento para ver as músicas. Uma música pode estar em vários momentos.</div>';
+  return h+grupos.filter(function(g){ return g.l.length; }).map(function(g,i){
+    return '<details class="grupoM"'+(S.mAb[g.n]?' open':'')+' ontoggle="S.mAb[this.dataset.n]=this.open" data-n="'+esc(g.n)+'"><summary><span style="min-width:0">'+esc(g.n)+' <span class="mut peq" style="font-weight:500">· '+g.l.length+'</span></span><span class="seta">›</span></summary><div class="dentro">'+listaMusicas(g.l)+'</div></details>';
+  }).join('');
 }
+function saltaLetra(k){ var e=document.getElementById('L_'+(k==='#'?'0':k)); if(e) window.scrollTo({top:e.getBoundingClientRect().top+window.scrollY-80,behavior:'smooth'}); }
 
 var NOTA_='(Do|Dó|Re|Ré|Mi|Fa|Fá|Sol|La|Lá|Si|[A-G])(#|b)?';
 var ACORDE = new RegExp('^\\(?'+NOTA_+'(m|-|maj|min|sus|dim|aug|add|M|\\d|#|b|\\+|º|°)*(\\/'+NOTA_+'\\d*)?\\)?$');
@@ -1926,12 +1955,57 @@ VISTAS.pedidos=function(){
   var h=hero('', 'Pedidos', 'O que propuseste e o que tens para confirmar', "ir('inicio')")+'<div class="pag">';
   var C=S.d.porConfirmar||[], M=S.d.meusPedidos||[], nov={}; novosPed().forEach(function(p){ nov[p.id]=1; });
   if(C.length) h+='<h3 style="margin:14px 4px 6px">Por confirmar ('+C.length+')</h3>'+C.map(cartaoConfirmar).join('');
+  h+=perfisInc();
   h+='<div class="cartao"><h3>Os meus pedidos</h3>'+(M.length?M.map(function(p){ return '<div style="padding:8px 0;border-bottom:1px solid var(--linha)'+(nov[p.id]?';background:#FFF6D6;border-radius:8px;padding-left:6px':'')+'"><div class="mut peq">'+esc(NOME_TIPO[p.tipo]||p.tipo)+' · '+esc(String(p.quando).slice(0,10).split('-').reverse().join('/'))+'</div><div>'+descPed(p)+'</div><div style="margin-top:4px">'+estadoPed(p)+'</div></div>'; }).join('')
     :'<div class="vazio">Ainda não propuseste nada. Podes sugerir músicas, correções de letras, atividades, perguntas do quiz, fotos e marcos do teu percurso.</div>')+'</div>';
   h+='<div class="grelha"><button class="btn sec" onclick="ir(\'sugerir\',{tipo:\'ideia\'})">Sugerir atividade</button><button class="btn sec" onclick="ir(\'sugerir\',{tipo:\'musica\'})">Sugerir música</button></div>';
   if(novosPed().length) S.aposRender=function(){ S.d.pVisto=new Date().toISOString(); guarda('jam_d',JSON.stringify(S.d)); call('vistoPedidos',S.tk).catch(function(){}); renderNav(); };
   return h+'</div>';
 };
+/* ---------- v28c1: perfis incompletos (secretários e admins) ---------- */
+var FALTA_L={nascimento:'data de nascimento',entrada:'ano de entrada',seccao:'secção',encarregado:'encarregado de educação',email:'email'};
+function nomeInc(x){ var g=(S.d.grupoLista||[]).filter(function(m){ return m.id===x.id; })[0]; return g?nomeV(g):x.nome; }
+function faltaTxt(f){ return (f||[]).map(function(k){ return FALTA_L[k]||k; }).join(', '); }
+function waInc(x){
+  var g=(S.d.grupoLista||[]).filter(function(m){ return m.id===x.id; })[0]||{}, ee=g.menor&&String(g.eeTel||'').replace(/\D/g,'').length>=9;
+  var t=String(ee?g.eeTel:g.telefone||'').replace(/\D/g,''); if(t.length===12&&t.indexOf('351')===0) t=t.slice(3);
+  if(t.length!==9||(g.menor&&!ee)) return '';
+  var p=String(x.nome).split(' ')[0], msg=(ee?'Olá! Na app da JAM falta completar o perfil de '+x.nome+': ':'Olá '+p+'! Na app da JAM falta completar o teu perfil: ')+faltaTxt(x.falta)+'.\nAbre https://jam-geraz-do-lima.github.io/ e carrega em "Completa o teu perfil" no Início. Obrigado!';
+  return 'https://wa.me/351'+t+'?text='+encodeURIComponent(msg);
+}
+function diasPed(id){ var v=le('jam_pinc_'+id); if(!v) return ''; var d=Math.floor((Date.now()-Number(v))/864e5); return d<=0?'pedido hoje':'pedido há '+d+' dia'+(d>1?'s':''); }
+function perfisInc(){
+  var L=S.d.incompletos; if(!L) return '';
+  if(!L.length) return '<div class="cartao"><h3>Perfis incompletos</h3><div class="vazio">Todos os perfis estão completos.</div></div>';
+  return '<details class="cartao"'+(S.incAb?' open':'')+' ontoggle="S.incAb=this.open"><summary style="cursor:pointer;font-weight:600">Perfis incompletos ('+L.length+')</summary><div class="mut peq" style="margin:6px 0">Preenche tu o que souberes ou pede à pessoa por WhatsApp. Só se preenche o que está vazio.</div>'+
+    L.map(function(x){ var w=waInc(x), dp=diasPed(x.id);
+      return '<div style="padding:10px 0;border-top:1px solid var(--linha)"><b>'+esc(nomeInc(x))+'</b><div class="mut peq">Falta: '+esc(faltaTxt(x.falta))+(dp?' · '+dp:'')+'</div><div class="btns" style="margin-top:6px"><button class="btn mini" onclick="ir(\'completarDe\',{id:\''+x.id+'\'})">Preencher</button>'+
+        (w?'<a class="btn mini sec" style="text-decoration:none" href="'+esc(w)+'" target="_blank" rel="noopener" onclick="guarda(\'jam_pinc_'+x.id+'\',String(Date.now()));setTimeout(render,300)">'+(dp?'Pedir outra vez':'Pedir por WhatsApp')+'</a>':'<span class="mut peq">Sem contacto para pedir'+(x.falta.indexOf('encarregado')>=0?' (falta o encarregado)':'')+'</span>')+'</div></div>'; }).join('')+'</details>';
+}
+VISTAS.completarDe=function(){
+  var x=(S.d.incompletos||[]).filter(function(z){ return z.id===S.p.id; })[0];
+  var h=hero('', 'Completar perfil', x?esc(nomeInc(x)):'', "atras()")+'<div class="pag"><div class="cartao">';
+  if(!x) return h+'<div class="vazio">Este perfil já está completo.</div><div class="btns"><button class="btn sec" onclick="ir(\'pedidos\')">Voltar</button></div></div></div>';
+  var f=x.falta, t=function(k){ return f.indexOf(k)>=0; };
+  h+='<div class="mut peq" style="margin-bottom:6px">Só aparecem os campos em falta. Deixa em branco o que não souberes.</div>';
+  if(t('nascimento')) h+='<label>Data de nascimento</label><input id="cdN" type="date" class="campo" onchange="var a=idade(this.value);$(\'#cdEE\').style.display=(a!=null&&a<18)?\'\':\'none\'">';
+  if(t('seccao')) h+='<label>Secção</label><select id="cdS" class="campo"><option value="">—</option><option value="juvenil">Juvenis</option><option value="jovem">Jovens</option></select>';
+  if(t('entrada')) h+='<div class="dois"><div><label>Ano de entrada na JAM</label>'+selAno('cdA',true,2004)+'</div><div><label>Entrou como</label><select id="cdC" class="campo"><option value="">Não sei</option><option value="juvenil">Juvenil</option><option value="jovem">Jovem</option></select></div></div>';
+  h+='<div id="cdEE" style="'+(t('encarregado')?'':'display:none')+'"><label>Encarregado de educação</label><input id="cdEN" class="campo" placeholder="Nome"><div class="dois"><div><input id="cdEP" class="campo" style="margin-top:6px" list="dlPar3" placeholder="Parentesco"><datalist id="dlPar3"><option>Mãe<option>Pai<option>Avó<option>Avô</datalist></div><div><input id="cdET" class="campo" style="margin-top:6px" inputmode="tel" placeholder="Telemóvel"></div></div></div>';
+  if(t('email')) h+='<label>Email</label><input id="cdM" type="email" class="campo">';
+  return h+'<div class="btns"><button class="btn" onclick="gravaCompletarDe(\''+x.id+'\')">Guardar</button><button class="btn sec" onclick="atras()">Cancelar</button></div></div></div>';
+};
+function gravaCompletarDe(id){
+  var v=function(i){ var e=$('#'+i); return e?e.value.trim():''; }, d={};
+  if(v('cdN')) d.nascimento=v('cdN'); if(v('cdS')) d.seccao=v('cdS'); if(v('cdM')) d.email=v('cdM');
+  if(v('cdA')){ d.ano=v('cdA'); d.entrouComo=v('cdC'); }
+  if($('#cdEE')&&$('#cdEE').style.display!=='none'&&(v('cdEN')||v('cdET'))){ d.eeNome=v('cdEN'); d.eeParentesco=v('cdEP'); d.eeTel=v('cdET');
+    if(!d.eeNome||d.eeTel.replace(/\D/g,'').length<9) return toast('Encarregado: falta o nome ou o telemóvel.'); }
+  if(!Object.keys(d).length) return toast('Não preencheste nada.');
+  ocupado(1); call('completarPerfilDe',S.tk,id,d).then(function(r){ ocupado(-1);
+    toast(r&&r.ja&&r.ja.length?'Guardado. Já estava preenchido: '+faltaTxt(r.ja):'Perfil atualizado'); return carregar(true); })
+    .then(function(){ S.incAb=true; ir('pedidos'); }).catch(function(e){ ocupado(-1); erro(e); });
+}
 VISTAS.sugerir=function(){
   var t=S.p.tipo||'ideia', T={musica:'Sugerir uma música',ideia:'Sugerir uma atividade',quiz:'Sugerir uma pergunta'};
   var h=hero('azul', T[t]||'Sugerir', 'Quem confirma: '+({musica:'a direção',ideia:'a direção',quiz:'um admin'}[t]||''), "atras()")+'<div class="pag"><div class="cartao">', a=+String(S.d.hoje).slice(0,4);
@@ -1978,6 +2052,8 @@ VISTAS.completarPerfil=function(){
     '<label>Email (opcional)</label><input id="cpM" type="email" class="campo" value="'+esc(mp.email||'')+'">';
   if(!temE) h+='<div class="dois"><div><label>Ano em que entraste na JAM</label>'+selAno('cpA',false,2004)+'</div><div><label>Entraste como</label><select id="cpS" class="campo"><option value="">Não sei</option><option value="juvenil">Juvenil</option><option value="jovem">Jovem</option></select></div></div>'+
     (S.d.admin||S.d.souSec?'':'<div class="mut peq" style="margin-top:6px">O ano de entrada é confirmado pelos secretários.</div>');
+  var mf=S.d.minhaFalta||[];
+  if(mf.indexOf('seccao')>=0) h+='<label>A tua secção</label><select id="cpSec" class="campo"><option value="">Escolhe…</option><option value="juvenil">Juvenis</option><option value="jovem">Jovens</option></select>'+(S.d.admin||S.d.souSec?'':'<div class="mut peq" style="margin-top:6px">A secção é confirmada pelos secretários.</div>');
   h+='<div id="cpEE" style="'+(menor?'':'display:none')+'"><label>Encarregado de educação</label><input id="cpEN" class="campo" placeholder="Nome" value="'+esc(mp.eeNome||'')+'"><div class="dois"><div><input id="cpEP" class="campo" style="margin-top:6px" list="dlPar2" placeholder="Parentesco" value="'+esc(mp.eeParentesco||'')+'"><datalist id="dlPar2"><option>Mãe<option>Pai<option>Avó<option>Avô</datalist></div><div><input id="cpET" class="campo" style="margin-top:6px" inputmode="tel" placeholder="Telemóvel" value="'+esc(mp.eeTel||'')+'"></div></div></div>';
   h+='<div class="mut peq" style="margin-top:10px">Os outros marcos (t-shirt, polo…) acrescentas depois no teu perfil, em "+ propor marco".</div>';
   return h+'<div class="btns"><button class="btn" onclick="gravaCompletar('+(temE?'true':'false')+')">Guardar</button><button class="btn sec" onclick="ir(\'inicio\')">Agora não</button></div></div></div>';
@@ -1985,6 +2061,7 @@ VISTAS.completarPerfil=function(){
 function gravaCompletar(temE){
   var id=S.d.eu.id, d={nascimento:$('#cpN').value,email:$('#cpM').value.trim()}, a=idade(d.nascimento);
   if(!d.nascimento) return toast('Falta a data de nascimento.');
+  if($('#cpSec')&&$('#cpSec').value) d.seccao=$('#cpSec').value;
   if(a!=null&&a<18){ d.eeNome=$('#cpEN').value.trim(); d.eeParentesco=$('#cpEP').value.trim(); d.eeTel=$('#cpET').value.trim(); if(!d.eeNome||d.eeTel.replace(/\D/g,'').length<9) return toast('Menor de idade: falta o nome e o telemóvel do encarregado.'); }
   ocupado(1);
   call('guardarPerfil',S.tk,id,d).then(function(){ if(temE) return; return call('guardarMarco',S.tk,{membroId:id,tipo:'Entrada na JAM',data:$('#cpA').value,seccao:$('#cpS').value,nota:''}); })

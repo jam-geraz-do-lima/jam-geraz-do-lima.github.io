@@ -405,6 +405,8 @@ function ecraEntrar(extra){
     '<button class="btn larga" style="margin-top:12px" onclick="entrar(\''+extra.modo+'\')">'+(pedir?'Enviar pedido':'Entrar')+'</button>'+
     (extra.semConta?'<button class="btn amar larga" style="margin-top:10px" onclick="ecraEntrar({modo:\''+(pE?'pais':'pedir')+'\',tel:\''+esc(extra.tel||'')+'\'})">Pedir acesso</button>':'')+
     (extra.jaExiste?'<button class="btn amar larga" style="margin-top:10px" onclick="ecraEntrar({modo:\'entrar\',tel:\''+esc(extra.tel||'')+'\'})">Entrar</button>':'')+
+    (extra.paraPais?'<button class="btn amar larga" style="margin-top:10px" onclick="guarda(\'jam_tipo\',\'pais\');ecraEntrar({modo:\'paisEntrar\',tel:\''+esc(extra.tel||'')+'\'})">Entrar como pai/mãe</button>':'')+
+    (extra.paraMembro?'<button class="btn amar larga" style="margin-top:10px" onclick="guarda(\'jam_tipo\',\'membro\');ecraEntrar({modo:\'entrar\',tel:\''+esc(extra.tel||'')+'\'})">Entrar como membro</button>':'')+
     '<button class="ligacao" onclick="ecraEntrar({tipo:\''+(pais||pE?'pais':'membro')+'\'})">← Voltar</button></div></div></div>';
   var pin=$('#ePin'); if(pin) pin.focus();
   if(extra.sec){ var bs=document.querySelector('#eSecB [data-s="'+extra.sec+'"]'); if(bs) escSec(bs); }
@@ -425,10 +427,10 @@ function entrar(modo){
   var sec=$('#eSec')?$('#eSec').value:''; if(modo==='pedir'&&!sec){ $('#eErro').textContent='Escolhe se estás nos Juvenis ou nos Jovens.'; return; }
   $('#eErro').textContent=(modo==='entrar'||modo==='paisEntrar')?'A entrar…':'A enviar…';
   A_ENVIAR=true; document.querySelectorAll('.ent-corpo button').forEach(function(b){ b.disabled=true; b.style.opacity='.6'; });
-  (modo==='pais'?call('pedirPais', nome, tel, filho, ex):call('entrar', nome, tel, pin, modo==='paisEntrar'?'entrar':modo, sec)).then(function(r){
+  (modo==='pais'?call('pedirPais', nome, tel, filho, ex):call('entrar', nome, tel, pin, modo==='paisEntrar'?'entrar':modo, sec, modo==='paisEntrar'?'pais':modo==='entrar'?'membro':'')).then(function(r){
     A_ENVIAR=false;
     if(r.precisaPin) return ecraEntrar({modo:modo,nome:nome,tel:tel,pin:true,definir:r.definirPin,erro:r.erro||''});
-    if(r.erro) return ecraEntrar({modo:modo,nome:nome,tel:tel,filho:filho,sec:sec,ex:ex,erro:r.erro,semConta:r.semConta,jaExiste:r.jaExiste});
+    if(r.erro) return ecraEntrar({modo:modo,nome:nome,tel:tel,filho:filho,sec:sec,ex:ex,erro:r.erro,semConta:r.semConta,jaExiste:r.jaExiste,paraPais:r.paraPais,paraMembro:r.paraMembro});
     if(r.jaRegistado) toast('Já tinhas pedido acesso: entraste.');
     guarda('jam_tipo', (modo==='pais'||modo==='paisEntrar'||r.pais)?'pais':'membro');
     S.tk=r.token; guarda('jam_tk', r.token);

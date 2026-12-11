@@ -320,6 +320,7 @@ function arrancar(){
   S.tk = le('jam_tk');
   var fs = Number(le('jam_fs')); if(fs) S.fs = fs;
   if(!S.tk) return ecraEntrar();
+  if(le('jam_bio')&&!S.bioOk) return ecraBio();
   letrasLocais();
   var c = le('jam_d');
   if(c){ try{ aplicaDados(JSON.parse(c)); render(); }catch(e){ S.d=null; } }
@@ -356,7 +357,7 @@ function letrasFundo(v){
     .catch(function(){ S.aPedirLetras=false; });
 }
 function sairLocal(){ S.presOk=false; S.dadosFrescos=false; S.respSessao={}; var fo=document.getElementById('folha'); if(fo) fo.remove(); guarda('jam_tk',null); guarda('jam_d',null); guarda('jam_l',null); S.tk=null; S.d=null; S.cacheTexto=null; S.letrasV=null; $('#nav').innerHTML=''; ecraEntrar(); }
-function sairTudo(){ var t=S.tk; guarda('jam_nome',null); guarda('jam_tel',null); sairLocal(); if(t) google.script.run.sair(t); }
+function sairTudo(){ var t=S.tk; guarda('jam_nome',null); guarda('jam_bio',null); guarda('jam_tel',null); sairLocal(); if(t) google.script.run.sair(t); }
 
 function entTopo(sub){
   return '<div class="ent-topo"><img src="'+LOGO+'" alt="JAM"><h1>JAM · Geraz do Lima</h1><div class="sub">'+(sub||'Grupo de jovens')+'</div></div>';
@@ -400,26 +401,30 @@ function ecraEntrar(extra){
       '<div id="eOutro" style="'+(ex.unico?'display:none':'')+'"><label>Nome</label><input id="eONome" class="campo" placeholder="Primeiro e último nome" value="'+esc(ex.outroNome||'')+'">'+
       '<div class="dois"><div><label>Parentesco</label><select id="eOPar" class="campo">'+opPar(ex.outroParentesco||'')+'</select></div><div><label>Telemóvel</label><input id="eOTel" class="campo" inputmode="tel" value="'+esc(ex.outroTel||'')+'"></div></div></div></div>':'')+
     (pedir&&!pais?'<label>Estás nos</label><div class="grelha" id="eSecB"><button type="button" class="btn sec" data-s="juvenil" onclick="escSec(this)">Juvenis</button><button type="button" class="btn sec" data-s="jovem" onclick="escSec(this)">Jovens</button></div><input type="hidden" id="eSec" value="'+esc(extra.sec||'')+'">':'')+
-    (extra.pin ? '<label>'+(extra.definir?'Cria o teu PIN de admin (4 números)':'PIN de admin')+'</label><input id="ePin" class="campo" inputmode="numeric" maxlength="4" type="password">' : '')+
+    ((pedir||extra.definir)?'<div class="dois"><div><label>Cria um PIN (4 números)</label><input id="ePin" class="campo" inputmode="numeric" maxlength="4" type="password" autocomplete="new-password"></div><div><label>Repete o PIN</label><input id="ePin2" class="campo" inputmode="numeric" maxlength="4" type="password" autocomplete="new-password"></div></div><div class="mut peq" style="margin-top:4px">Vais usá-lo sempre que entrares. Não uses 1234, 0000 nem o fim do telemóvel.</div>'
+      :'<label>PIN (4 números)</label><input id="ePin" class="campo" inputmode="numeric" maxlength="4" type="password" autocomplete="current-password">')+
     '<div id="eErro" style="color:#B4232A;font-weight:600;margin-top:10px">'+esc(extra.erro||'')+'</div>'+
     '<button class="btn larga" style="margin-top:12px" onclick="entrar(\''+extra.modo+'\')">'+(pedir?'Enviar pedido':'Entrar')+'</button>'+
     (extra.semConta?'<button class="btn amar larga" style="margin-top:10px" onclick="ecraEntrar({modo:\''+(pE?'pais':'pedir')+'\',tel:\''+esc(extra.tel||'')+'\'})">Pedir acesso</button>':'')+
     (extra.jaExiste?'<button class="btn amar larga" style="margin-top:10px" onclick="ecraEntrar({modo:\'entrar\',tel:\''+esc(extra.tel||'')+'\'})">Entrar</button>':'')+
     (extra.paraPais?'<button class="btn amar larga" style="margin-top:10px" onclick="guarda(\'jam_tipo\',\'pais\');ecraEntrar({modo:\'paisEntrar\',tel:\''+esc(extra.tel||'')+'\'})">Entrar como pai/mãe</button>':'')+
     (extra.paraMembro?'<button class="btn amar larga" style="margin-top:10px" onclick="guarda(\'jam_tipo\',\'membro\');ecraEntrar({modo:\'entrar\',tel:\''+esc(extra.tel||'')+'\'})">Entrar como membro</button>':'')+
+    (!pedir&&!extra.definir?'<button class="ligacao" onclick="var e=$(\'#eErro\');e.style.color=\'var(--noite)\';e.textContent=\'Pede a um admin da JAM para repor o teu PIN. Depois entras e crias um novo.\'">Esqueci-me do PIN</button>':'')+
     '<button class="ligacao" onclick="ecraEntrar({tipo:\''+(pais||pE?'pais':'membro')+'\'})">← Voltar</button></div></div></div>';
-  var pin=$('#ePin'); if(pin) pin.focus();
+  var pin=$('#ePin'); if(pin&&(extra.definir||extra.pinFoco)) pin.focus();
   if(extra.sec){ var bs=document.querySelector('#eSecB [data-s="'+extra.sec+'"]'); if(bs) escSec(bs); }
 }
 function escSec(b){ document.querySelectorAll('#eSecB button').forEach(function(x){ x.className='btn sec'; }); b.className='btn'; $('#eSec').value=b.getAttribute('data-s'); var er=$('#eErro'); if(er&&/Juvenis/.test(er.textContent)) er.textContent=''; }
 var A_ENVIAR=false;
 function entrar(modo){
   if(A_ENVIAR) return;
-  var nome=$('#eNome')?$('#eNome').value.trim():'', tel=$('#eTel').value.trim(), pin=$('#ePin')?$('#ePin').value.trim():'';
+  var nome=$('#eNome')?$('#eNome').value.trim():'', tel=$('#eTel').value.trim(), pin=$('#ePin')?$('#ePin').value.trim():'', pin2=$('#ePin2')?$('#ePin2').value.trim():null;
   if(nome) guarda('jam_nome',nome); guarda('jam_tel',tel);
   var filho=$('#eFilho')?$('#eFilho').value.trim():'', ex={};
   var dn=function(v){ return v.split(/\s+/).filter(function(x){return x.length>=2&&['de','da','do','das','dos'].indexOf(x.toLowerCase())<0;}).length>=2; };
-  if(modo==='pais'){ ex={parentesco:$('#ePar').value,unico:$('#eUnico').checked,outroNome:$('#eONome').value.trim(),outroParentesco:$('#eOPar').value,outroTel:$('#eOTel').value.trim()}; }
+  if(!/^\d{4}$/.test(pin)){ $('#eErro').textContent=pin2!==null?'Cria um PIN de 4 números.':'Escreve o teu PIN (4 números).'; return; }
+  if(pin2!==null && pin!==pin2){ $('#eErro').textContent='Os dois PIN não são iguais.'; return; }
+  if(modo==='pais'){ ex={pin:pin,parentesco:$('#ePar').value,unico:$('#eUnico').checked,outroNome:$('#eONome').value.trim(),outroParentesco:$('#eOPar').value,outroTel:$('#eOTel').value.trim()}; }
   if((modo==='pedir'||modo==='pais') && nome.split(/\s+/).filter(function(x){return x.length>=2&&['de','da','do','das','dos'].indexOf(x.toLowerCase())<0;}).length<2){ $('#eErro').textContent='Escreve o teu primeiro e último nome.'; return; }
   if(modo==='pais' && filho.length<2){ $('#eErro').textContent='Escreve o nome do teu filho ou filha.'; return; }
   if(modo==='pais' && !ex.parentesco){ $('#eErro').textContent='Escolhe o teu parentesco (mãe, pai…).'; return; }
@@ -429,7 +434,7 @@ function entrar(modo){
   A_ENVIAR=true; document.querySelectorAll('.ent-corpo button').forEach(function(b){ b.disabled=true; b.style.opacity='.6'; });
   (modo==='pais'?call('pedirPais', nome, tel, filho, ex):call('entrar', nome, tel, pin, modo==='paisEntrar'?'entrar':modo, sec, modo==='paisEntrar'?'pais':modo==='entrar'?'membro':'')).then(function(r){
     A_ENVIAR=false;
-    if(r.precisaPin) return ecraEntrar({modo:modo,nome:nome,tel:tel,pin:true,definir:r.definirPin,erro:r.erro||''});
+    if(r.precisaPin) return ecraEntrar({modo:modo==='pais'?'paisEntrar':modo==='pedir'?'entrar':modo,nome:nome,tel:tel,definir:r.definirPin,pinFoco:true,erro:r.erro||''});
     if(r.erro) return ecraEntrar({modo:modo,nome:nome,tel:tel,filho:filho,sec:sec,ex:ex,erro:r.erro,semConta:r.semConta,jaExiste:r.jaExiste,paraPais:r.paraPais,paraMembro:r.paraMembro});
     if(r.jaRegistado) toast('Já tinhas pedido acesso: entraste.');
     guarda('jam_tipo', (modo==='pais'||modo==='paisEntrar'||r.pais)?'pais':'membro');
@@ -703,7 +708,7 @@ VISTAS.historia = function(){
   var t=S.d.historia||'', anos=+String(S.d.hoje).slice(0,4)-2004-(String(S.d.hoje).slice(5)<'05-13'?1:0);
   if(PAIS()) return hero('azul','O grupo','JAM - Geraz do Lima · '+anos+' anos')+'<div class="pag"><div class="cartao"><h3>Quem somos</h3><p style="margin:0;line-height:1.6">A JAM - Geraz do Lima é um grupo de jovens fundado a 13 de maio de 2004. Desde 2015 tem também o grupo dos juvenis. '+(S.d.filho?esc(filhoN())+' está '+(S.d.eu.seccao==='juvenil'?'nos Juvenis':S.d.eu.seccao==='jovem'?'nos Jovens':'na JAM')+'.':'')+'</p></div>'+
     '<div class="cartao"><h3>O nosso ano</h3>'+MESES_L.map(function(m,k){ return '<div class="linha entre" style="padding:6px 0;border-bottom:1px solid var(--linha);gap:10px"><span class="mut peq" style="text-transform:capitalize">'+m+'</span><b class="peq" style="text-align:right">'+esc(principal(k+1))+'</b></div>'; }).join('')+'</div>'+
-    '<div class="cartao"><h3>A nossa história</h3>'+(t?'<div style="white-space:pre-wrap;line-height:1.6">'+esc(t)+'</div>':'<div class="vazio">A história completa vem a caminho.</div>')+'</div>'+fotosHistHtml()+'</div>';
+    '<div class="cartao"><h3>A nossa história</h3>'+(t?'<div style="white-space:pre-wrap;line-height:1.6">'+esc(t)+'</div>':'<div class="vazio">A história completa vem a caminho.</div>')+'</div>'+fotosHistHtml()+segurancaHtml()+'</div>';
   var h=hero('azul','A nossa história','Fundada a 13 de maio de 2004 · '+anos+' anos · Juvenis desde 2015',"ir('grupo')");
   return h+'<div class="pag"><div class="cartao">'+(t?'<div style="white-space:pre-wrap;line-height:1.6">'+esc(t)+'</div>':'<div class="vazio">A JAM - Geraz do Lima nasceu a 13 de maio de 2004. Em 2015 nasceu o grupo dos juvenis. A história completa vem a caminho.</div>')+'</div>'+fotosHistHtml()+'</div>';
 };
@@ -1434,6 +1439,7 @@ function sugFilho(m){
   x=l.filter(function(f){ return nm && f.nome.toLowerCase().indexOf(nm.split(' ')[0])===0; });
   return x.length===1?x[0].id:'';
 }
+function confereEE(m,f){ var t=function(x){return String(x||'').replace(/\D/g,'').slice(-9);}, e=t(f.eeTel); return !!e&&(e===t(m.telefone)||e===t(m.outroTel)); }
 function aprovaPais(id){ var f=$('#pf_'+id).value; if(!f) return toast('Escolhe o filho ou filha.'); membro(id,{estado:'aprovado',filhoId:f}); }
 ABAS.pedidos=function(){
   var l=S.d.membros.filter(function(m){return m.estado==='pendente';});
@@ -1443,6 +1449,7 @@ ABAS.pedidos=function(){
       return '<div class="cartao"><b>'+esc(m.nome)+'</b> <span class="tag" style="background:var(--amarelo);color:var(--noite)">pais</span><div class="mut peq">'+esc(m.telefone)+' · pedido a '+esc(String(m.criado).slice(0,10))+'</div>'+
         '<div class="mut peq" style="margin-top:4px">'+(m.parentesco?esc(m.parentesco)+' · ':'')+esc(m.notasPerfil||'')+(igual?' · telemóvel igual ao do encarregado no perfil':'')+'</div>'+
         '<div class="mut peq">'+(m.outroNome?'Outro encarregado: '+esc(m.outroNome)+(m.outroParentesco?' ('+esc(m.outroParentesco)+')':'')+' · '+esc(fmtTel(m.outroTel)):'Único encarregado')+'</div>'+
+        (f&&!confereEE(m,f)?'<div class="cartao" style="border:2px solid #E5484D;background:#FDE7E7;margin:8px 0 0;padding:8px"><b style="color:#A61E25">Atenção</b><div class="peq">Nenhum dos telemóveis deste pedido é o do encarregado no perfil de '+esc(f.nome)+'. Confirma com a família antes de aprovar.</div></div>':!f?'<div class="peq" style="color:#A61E25;margin-top:6px">Sem correspondência com o encarregado de nenhum menor: confirma com a família antes de ligar.</div>':'')+
         '<label>Ligar a</label><select id="pf_'+m.id+'" class="campo">'+opFilhos(sg)+'</select>'+
         '<div class="btns"><button class="btn azul" onclick="aprovaPais(\''+m.id+'\')"> Aprovar e ligar</button><button class="btn perigo" onclick="membro(\''+m.id+'\',{estado:\'recusado\'})">Recusar</button></div></div>'; }
     return '<div class="cartao"><div class="linha entre"><div><b>'+esc(m.nome)+'</b>'+(m.seccao?' <span class="tag" style="background:var(--amarelo);color:var(--noite)">'+SECC[m.seccao]+'</span>':'')+'<div class="mut peq"> '+esc(m.telefone)+' · pedido a '+esc(String(m.criado).slice(0,10))+'</div></div></div>'+
@@ -1461,12 +1468,12 @@ ABAS.membros=function(){
     var eu=m.id===S.d.eu.id, adm=m.papel==='admin', id="'"+m.id+"'";
     return '<div style="padding:12px 0;border-bottom:1px solid var(--linha)"><b class="toca" style="color:var(--coral)" onclick="ir(\'perfil\',{id:\''+m.id+'\'})">'+esc(m.nome)+'</b> '+
       (adm?'<span class="tag" style="background:var(--coral)">admin</span>':m.papel==='pais'?'<span class="tag" style="background:var(--amarelo);color:var(--noite)">pais</span>':m.papel==='direcao'?'<span class="tag" style="background:var(--azul,#3d55b4)">direção</span>':'<span class="tag" style="background:var(--suave)">membro</span>')+(m.seccao?' <span class="tag" style="background:var(--amarelo);color:var(--noite)">'+SECC[m.seccao]+'</span>':'')+(eu?' <span class="mut peq">(tu)</span>':'')+
-      '<div class="mut peq">'+esc(m.telefone)+' · <span class="estado '+esc(m.estado)+'">'+esc(m.estado)+'</span>'+(adm?' · PIN '+(m.temPin?'definido':'por definir'):'')+'</div>'+
+      '<div class="mut peq">'+esc(m.telefone)+' · <span class="estado '+esc(m.estado)+'">'+esc(m.estado)+'</span>'+' · PIN '+(m.temPin?'definido':'por definir')+'</div>'+
       (m.papel==='pais'?'<div style="margin-top:8px"><select class="campo" onchange="membro('+id+',{filhoId:this.value})">'+opFilhos(m.filhoId||'').replace('Escolhe o filho ou filha','Pai/mãe de: por ligar')+'</select></div>':
       '<div class="dois" style="margin-top:8px">'+(eu?'<div></div>':'<div><select class="campo" onchange="membro('+id+',{papel:this.value})">'+[['membro','Membro'],['direcao','Direção'],['admin','Admin']].map(function(o){return '<option value="'+o[0]+'" '+((m.papel||'membro')===o[0]?'selected':'')+'>Nível: '+o[1]+'</option>';}).join('')+'</select></div>')+
         '<div><select class="campo" onchange="membro('+id+',{seccao:this.value})">'+[['','Secção: por definir'],['juvenil','Secção: Juvenil'],['jovem','Secção: Jovem']].map(function(o){return '<option value="'+o[0]+'" '+((m.seccao||'')===o[0]?'selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div></div>')+
       (eu?'':'<div class="btns" style="margin-top:8px">'+
-        (adm?'<button class="btn sec mini" onclick="membro('+id+',{limparPin:true})">Repor PIN</button>':'')+
+        (m.temPin?'<button class="btn sec mini" onclick="membro('+id+',{limparPin:true})">Repor PIN</button>':'')+
         (m.estado==='aprovado'?'<button class="btn sec mini" onclick="membro('+id+',{estado:\'recusado\'})">Bloquear</button>'
             :'<button class="btn sec mini" onclick="membro('+id+',{estado:\'aprovado\'})">Aprovar</button>')+
         '<button class="btn perigo mini" onclick="removerM('+id+')">Remover</button></div>')+'</div>';
@@ -1703,6 +1710,7 @@ VISTAS.perfil = function(){
   if(pode) h+='<div class="btns"><button class="btn sec mini" onclick="escolheFoto('+id+')">'+(p.temFoto?'Mudar foto':'Pôr foto')+'</button>'+
     (p.temFoto?'<button class="btn perigo mini" onclick="tiraFoto('+id+')">Tirar foto</button>':'')+
     '<button class="btn sec mini" onclick="ir(\'editarPerfil\',{id:'+id+'})">Editar dados</button></div>';
+  if(eu) h+=segurancaHtml();
   // percurso
   var ms=marcosDe(p.id), naoAp=marcosNaoAplicaveis(p.id);
   var propM=eu?(S.d.meusPedidos||[]).filter(function(q){return q.tipo==='marco'&&q.estado==='pendente';}):(S.d.porConfirmar||[]).filter(function(q){return q.tipo==='marco'&&q.membroId===p.id;});
@@ -2016,6 +2024,37 @@ function enviaFotoH(){ var f=$('#fhF').files&&$('#fhF').files[0]; if(!f) return 
 function verFotoH(id){ var f=document.createElement('div'); f.className='folha'; f.id='folha'; f.onclick=function(){ f.remove(); };
   f.innerHTML='<div class="caixa" style="text-align:center"><div class="vazio">A abrir…</div></div>'; document.body.appendChild(f);
   call('fotoHist',S.tk,id).then(function(b){ var x=(S.d.fotosHist||[]).filter(function(z){return z.id===id;})[0]||{}; f.querySelector('.caixa').innerHTML=(b?'<img src="data:image/jpeg;base64,'+b+'" alt="" style="max-width:100%;height:auto;border-radius:10px">':'<div class="vazio">Não foi possível abrir.</div>')+'<div class="peq" style="margin-top:6px">'+esc([x.ano,x.legenda].filter(String).join(' · '))+'</div><div class="mut peq">Toca para fechar</div>'; }).catch(function(){ f.remove(); }); }
+/* ---------- v28b3: segurança (mudar PIN e impressão digital neste telemóvel) ---------- */
+function bioPossivel(){ return !!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext); }
+function b64u(buf){ return btoa(String.fromCharCode.apply(null,new Uint8Array(buf))); }
+function deB64(s){ return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0);}); }
+function segurancaHtml(){
+  var h='<div class="cartao"><h3>Segurança</h3>';
+  if(S.pinAberto) h+='<div class="dois"><div><label>PIN atual</label><input id="pA" class="campo" type="password" inputmode="numeric" maxlength="4"></div><div><label>PIN novo</label><input id="pN" class="campo" type="password" inputmode="numeric" maxlength="4"></div></div>'+
+    '<div class="btns"><button class="btn mini" onclick="mudaPin()">Guardar PIN</button><button class="btn sec mini" onclick="S.pinAberto=false;render()">Cancelar</button></div>';
+  else h+='<div class="btns" style="margin-top:0"><button class="btn sec mini" onclick="S.pinAberto=true;render()">Mudar PIN</button></div>';
+  if(bioPossivel()) h+='<div class="linha entre" style="margin-top:10px;gap:10px"><span class="peq">Impressão digital neste telemóvel<div class="mut">'+(le('jam_bio')?'Ativa: pede o dedo ao abrir a app.':'Abre a app com o dedo, sem escrever o PIN.')+'</div></span>'+
+    (le('jam_bio')?'<button class="btn sec mini" onclick="guarda(\'jam_bio\',null);toast(\'Impressão digital desligada\');render()">Desligar</button>':'<button class="btn mini" onclick="ativaBio()">Ativar</button>')+'</div>';
+  return h+'</div>'; }
+function mudaPin(){ var a=$('#pA').value.trim(), n=$('#pN').value.trim(); if(!/^\d{4}$/.test(n)) return toast('O PIN novo tem 4 números.');
+  gravar('mudarPin',[S.tk,a,n],function(){ S.pinAberto=false; },function(){ toast('PIN mudado'); }); }
+function ativaBio(){
+  var nome=(S.d.meus&&S.d.meus.nome)||S.d.eu.nome||'JAM';
+  navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'JAM - Geraz do Lima'},
+    user:{id:new TextEncoder().encode(String(S.d.meus&&S.d.meus.id||S.d.eu.id)),name:nome,displayName:nome},
+    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}})
+  .then(function(c){ guarda('jam_bio',b64u(c.rawId)); S.bioOk=true; toast('Impressão digital ativa neste telemóvel'); render(); })
+  .catch(function(){ toast('Este telemóvel não deixou ativar a impressão digital.'); }); }
+function ecraBio(){ $('#nav').innerHTML='';
+  $('#app').innerHTML='<div class="pag" style="padding:0">'+entTopo('App bloqueada')+'<div class="ent-corpo"><div class="cartao" style="text-align:center">'+
+    '<p class="mut" style="margin-top:0">Usa a impressão digital para abrir a app da JAM.</p><button class="btn larga" onclick="abreBio()">Desbloquear</button>'+
+    '<div id="bErro" class="peq" style="color:#B4232A;margin-top:8px"></div><button class="ligacao" onclick="guarda(\'jam_bio\',null);sairLocal()">Entrar com o PIN</button></div></div></div>'; }
+function abreBio(){
+  navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:deB64(le('jam_bio'))}],userVerification:'required',timeout:60000}})
+  .then(function(){ S.bioOk=true; arrancar(); })
+  .catch(function(){ var e=$('#bErro'); if(e) e.textContent='Não deu. Tenta outra vez ou entra com o PIN.'; }); }
+
 /* ---------- v27: relógio (a app anda com a hora do telemóvel) ---------- */
 var SIGT='';
 function sigTempo(){ return S.d?hojeLocal()+'|'+(S.d.atividades||[]).map(estadoAt).join(','):''; }

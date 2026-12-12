@@ -1347,9 +1347,11 @@ VISTAS.atividade = function(){
     (a.levar?'<div style="margin-top:10px"><div class="mut peq">O que levar</div><b style="white-space:pre-wrap">'+esc(a.levar)+'</b></div>':'')+
     (a.notas&&!PAIS()?'<p style="white-space:pre-wrap">'+esc(a.notas)+'</p>':'')+'</div>';
   if(sond(a)) h+=presencas(a);
+  if(a.boleias) h+=boleiasHtml(a);
   if(a.presentes && a.inicio && a.inicio<=S.d.hoje && a.estado!=='cancelada') h+=quemFoi(a);
   if(PAIS()) return h+'</div>';
-  if(S.d.avRes&&S.d.avRes.ativ&&S.d.avRes.ativ[a.id]) h+='<div class="cartao"><h3>Avaliação</h3>'+resumoAvHtml(S.d.avRes.ativ[a.id])+'</div>';
+  if(S.d.avRes&&S.d.avRes.ativ&&S.d.avRes.ativ[a.id]) h+='<div class="cartao"><h3>Avaliação</h3>'+resumoAvHtml(S.d.avRes.ativ[a.id],a.id)+
+    (S.d.direcao&&!a.avFechou&&(a.fim||a.inicio)&&(a.fim||a.inicio)<=S.d.hoje?'<div class="mut peq" style="margin-top:8px">Fecha a '+esc(String(a.avFecha||'').split('-').reverse().join('/'))+'.</div><button class="btn sec mini" style="margin-top:6px" onclick="fechaAv(\''+a.id+'\')">Fechar a avaliação agora</button>':'')+'</div>';
   else if(a.avaliar&&ED()) h+='<div class="cartao"><div class="mut peq">Avaliação anónima pedida a quem foi, depois de a atividade acabar.</div></div>';
   h+='<div class="cartao"><h3>Responsáveis</h3>'+(rs.length?'<div class="pessoas">'+rs.map(function(id){ var p=pessoa(id); return p?'<span class="linha" style="gap:6px;background:#F4F6FB;border-radius:999px;padding:3px 10px 3px 3px">'+avatar(p).replace('class="av"','class="av" style="width:28px;height:28px;font-size:11px"')+'<span class="peq" style="font-weight:600">'+esc(nomeV(p))+'</span></span>':''; }).join('')+'</div>'
     :(a.responsavel?'<b>'+esc(a.responsavel)+'</b>':'<div class="vazio" style="padding:8px">Ainda sem responsáveis.</div>'))+'</div>';
@@ -1365,8 +1367,10 @@ function paraQuem(a,p){ var pb=a.publico||'todos'; if(pb==='todos'||!p.seccao) r
 function quemFoi(a){
   var ja=a.presentes.length>0, sel=ja?a.presentes:(S.d.respostas||[]).filter(function(r){return r.a===a.id&&r.r==='sim';}).map(function(r){return r.m;});
   var G=(S.d.grupoLista||[]).filter(function(p){return paraQuem(a,p);}).sort(function(x,y){return x.nome.localeCompare(y.nome,'pt');});
+  var PL=(a.paisPres||[]).slice().sort(function(x,y){return x.nome.localeCompare(y.nome,'pt');});
   return '<div class="cartao"><h3>Quem foi · '+(ja?a.presentes.length:'por confirmar')+'</h3><div class="mut peq" style="margin:-6px 0 8px">'+(ja?'Presenças confirmadas. Podes corrigir.':'Já vem marcado quem disse Sim. Confirma e guarda.')+'</div>'+
     '<details'+(ja?'':' open')+'><summary class="peq" style="cursor:pointer;margin-bottom:6px">Ver lista ('+G.length+')</summary>'+G.map(function(p){ return '<label class="tarefa" style="cursor:pointer"><input type="checkbox" class="pres" value="'+p.id+'" '+(sel.indexOf(p.id)>=0?'checked':'')+'><div style="flex:1">'+esc(nomeV(p))+'</div></label>'; }).join('')+
+    (PL.length?'<div class="mut peq" style="margin:10px 0 4px"><b>Pais que participaram</b> (só estes avaliam a atividade)</div>'+PL.map(function(p){ return '<label class="tarefa" style="cursor:pointer"><input type="checkbox" class="pres" value="'+p.id+'" '+(sel.indexOf(p.id)>=0?'checked':'')+'><div style="flex:1">'+esc(p.nome)+' <span class="mut peq">('+esc((p.parentesco||'pai/mãe').toLowerCase())+(p.filho?' de '+esc(p.filho):'')+')</span></div></label>'; }).join(''):'')+
     '<div class="btns"><button class="btn mini" onclick="gravaPresentes(\''+a.id+'\')">Guardar presenças</button></div></details></div>';
 }
 function gravaPresentes(id){
@@ -1851,7 +1855,7 @@ function gravaPerfil(id){
     alvo.forEach(function(m){ Object.keys(d).forEach(function(k){ if(k==='seccao') return; if(!privP&&['nascimento','eeNome','eeParentesco','eeTel'].indexOf(k)>=0&&ant[k]&&ant[k]!==d[k]) return; if(k!=='nome'||d.nome) m[k]=d[k]; }); });
     if(d.nome){ var p=pessoa(id); if(p) p.nome=d.nome; }
     S.editar=false; S.v='perfil'; S.p={id:id}; histPush();
-  },function(r){ toast(r&&r.pedido?'Guardado. As mudanças sensíveis foram aos secretários para confirmar.':'Guardado'); });
+  },function(r){ toast(r&&r.pedido?OBRIG.dados:'Guardado'); });
 }
 function reduz(file,max,quadrado,q){
   return new Promise(function(ok,falha){
@@ -1903,7 +1907,7 @@ function novoMarco(id){
   if(!o.tipo) return toast('Falta o marco.');
   var dirM=S.d.admin||S.d.souSec; S.addM=false;
   if(!dirM){ if(S.edM) o.id=S.edM; S.edM=null;
-    return gravar('guardarMarco',[S.tk,o],function(){ S.d.meusPedidos=S.d.meusPedidos||[]; S.d.meusPedidos.unshift({id:tmpId(),tipo:'marco',estado:'pendente',dados:o,quemConfirma:'os secretários',quando:new Date().toISOString()}); },function(){ toast('Enviado aos secretários para confirmar'); }); }
+    return gravar('guardarMarco',[S.tk,o],function(){ S.d.meusPedidos=S.d.meusPedidos||[]; S.d.meusPedidos.unshift({id:tmpId(),tipo:'marco',estado:'pendente',dados:o,quemConfirma:'os secretários',quando:new Date().toISOString()}); },function(){ toast(OBRIG.marco); }); }
   if(S.edM){ var em=S.edM; o.id=em; S.edM=null;
     return gravar('guardarMarco',[S.tk,o],function(){ var x=S.d.percurso.filter(function(z){return z.id===em;})[0]; if(x) Object.assign(x,o); },function(){ toast('Alterado'); }); }
   var lid=tmpId(); S.d.percurso=S.d.percurso||[];
@@ -1944,7 +1948,7 @@ function descPed(p){ var d=p.dados||{};
   return ''; }
 function estadoPed(p){ if(p.tipo==='nota') return '<span class="estado '+(p.estado==='pendente'?'pendente':'aprovado')+'" style="text-transform:none">'+(p.estado==='pendente'?'Enviada':p.estado==='aceite'?'Lida pela direção':'Arquivada')+'</span>'+(p.nota?'<div class="mut peq">'+esc(p.nota)+'</div>':'');
   if(p.estado==='pendente') return '<span class="estado pendente" style="text-transform:none">À espera de '+esc(p.quemConfirma||'confirmação')+'</span>';
-  return '<span class="estado '+(p.estado==='aceite'?'aprovado':'recusado')+'" style="text-transform:none">'+(p.estado==='aceite'?'Aceite':'Recusado')+'</span>'+(p.por?' <span class="mut peq">por '+esc(String(p.por).split(' ')[0])+'</span>':'')+(p.nota?'<div class="mut peq">'+esc(p.nota)+'</div>':''); }
+  return '<span class="estado '+(p.estado==='aceite'?'aprovado':'recusado')+'" style="text-transform:none">'+(p.estado==='aceite'?'Aceite':'Recusado')+'</span>'+(p.por?' <span class="mut peq">por '+esc(String(p.por).split(' ')[0])+'</span>':'')+(p.nota?'<div class="mut peq">'+esc(p.nota)+'</div>':'')+'<div class="peq" style="margin-top:2px">'+OBRIG_FIM[p.estado==='aceite'?'aceite':'recusado']+'</div>'; }
 function cartaoConfirmar(p){ var d=p.dados||{}, id=p.id, extra='';
   if(p.tipo==='letra'||p.tipo==='musica') extra=(d.texto?'<details style="margin-top:6px"><summary class="peq" style="cursor:pointer">Ver a letra proposta</summary><div class="letra" style="--fs:14px;margin-top:6px">'+formataLetra(d.texto)+'</div></details>':'')+(d.link?'<div class="peq"><a href="'+esc(d.link)+'" target="_blank">Link</a></div>':'');
   if(p.tipo==='quiz') extra='<div class="peq">Certa: <b>'+esc(d.c)+'</b> · Erradas: '+esc((d.e||[]).join(', '))+'</div>';
@@ -1971,12 +1975,15 @@ VISTAS.pedidos=function(){
 };
 /* ---------- v28c2: avaliações anónimas (escala única de 1 a 5), notas para a direção, reconhecimentos ---------- */
 var OBRIG_SUG='Obrigado pela sugestão! Vamos ter em consideração se fizer sentido para o grupo.';
+/* v28d1: todas as sugestões recebem agradecimento */
+var OBRIG={musica:OBRIG_SUG,ideia:OBRIG_SUG,quiz:'Obrigado pela pergunta! Vais ver a resposta em Pedidos.',letra:'Obrigado pela correção! Quem trata das músicas vai ver.',marco:'Obrigado! Os secretários vão confirmar.',foto:'Obrigado pela foto! Os secretários vão confirmar.',dados:'Obrigado! As mudanças sensíveis foram aos secretários para confirmar.'};
+var OBRIG_FIM={aceite:'Obrigado pelo teu contributo!',recusado:'Obrigado na mesma pela sugestão. Desta vez não avançou.'};
 var CARAS=['😞','🙁','😐','🙂','😄'], CARAS_L=['Muito mal','Mal','Assim-assim','Bem','Muito bem'], NUM_L=['Nada útil','Pouco útil','Razoável','Útil','Muito útil'];
 function cartoesAv(){ var d=S.d, h='', A=d.avPend||[];
   if(A.length){ var x=A[0]; h+='<div class="cartao toca" style="border:2px solid var(--amarelo);cursor:pointer" onclick="ir(\'avaliar\',{tipo:\'ativ\',id:\''+x.id+'\'})"><div class="linha entre"><div><b>Como correu '+esc(x.titulo)+'?</b><div class="mut peq">'+(PAIS()?'Dá a tua opinião de pai/mãe. ':'')+'É anónimo e demora 10 segundos.'+(A.length>1?' Tens mais '+(A.length-1)+' por avaliar.':'')+'</div></div><span>›</span></div></div>'; }
   if(d.avApp && le('jam_avAppAdia')!==d.avApp) h+='<div class="cartao toca" style="cursor:pointer" onclick="ir(\'avaliar\',{tipo:\'app\'})"><div class="linha entre"><div><b>O que achas da app?</b><div class="mut peq">Uma pergunta anónima para a melhorarmos.</div></div><span>›</span></div></div>';
   var rc=(Array.isArray(d.reconh)?d.reconh:[]).filter(function(x){ return !le('jam_rec_'+d.eu.id+'_'+x.k); })[0];
-  if(rc) h+='<div class="cartao" style="background:#EEF4FF;border:2px solid var(--coral2)"><b>Obrigado!</b><div style="margin-top:4px">'+esc(rc.t)+'</div><button class="btn mini" style="margin-top:8px" onclick="guarda(\'jam_rec_'+d.eu.id+'_'+esc(rc.k)+'\',\'1\');render()">Fechar</button></div>';
+  if(rc) h+='<div class="cartao" style="background:#EEF4FF;border:2px solid var(--coral2)"><b>Obrigado!</b><div style="margin-top:4px">'+esc(rc.t)+'</div><div class="btns" style="margin-top:8px">'+(rc.a?'<button class="btn mini" onclick="guarda(\'jam_rec_'+d.eu.id+'_'+esc(rc.k)+'\',\'1\');ir(\'atividade\',{id:\''+esc(rc.a)+'\'})">Ver a avaliação</button>':'')+'<button class="btn '+(rc.a?'sec ':'')+'mini" onclick="guarda(\'jam_rec_'+d.eu.id+'_'+esc(rc.k)+'\',\'1\');render()">Fechar</button></div></div>';
   return h; }
 function escalaHtml(tipo){ var c=tipo==='ativ';
   return '<div class="escala" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px">'+[1,2,3,4,5].map(function(v){
@@ -2013,14 +2020,34 @@ function notasPaisHtml(){ var M=S.d.meusPedidos||[];
   return '<div class="cartao"><h3>Falar com a direção</h3><div class="mut peq" style="margin:-4px 0 8px">Deixa uma ideia, uma informação ou um feedback.</div>'+
     M.slice(0,5).map(function(p){ return '<div style="padding:8px 0;border-bottom:1px solid var(--linha)"><div class="mut peq">'+esc(String(p.quando).slice(0,10).split('-').reverse().join('/'))+'</div><div>'+descPed(p)+'</div><div style="margin-top:4px">'+estadoPed(p)+'</div></div>'; }).join('')+
     '<button class="btn sec larga" style="margin-top:10px" onclick="ir(\'nota\')">Deixar uma nota</button></div>'; }
-function resumoAvHtml(o){
+function resumoAvHtml(o,aid){
   if(o&&o.ate) return '<div class="mut peq">'+o.n+' resposta'+(o.n===1?'':'s')+' até agora. '+(o.ate==='fecho'?'Os resultados aparecem quando fechares a avaliação':'Os resultados aparecem a '+esc(o.ate.split('-').reverse().join('/')))+', para manter o anonimato.</div>';
   if(!o||o.n<3) return '<div class="mut peq">'+((o&&o.n)||0)+' resposta'+((o&&o.n)===1?'':'s')+'. Os resultados aparecem a partir de 3 respostas, para manter o anonimato.</div>';
   var mx=Math.max.apply(null,o.dist)||1, h='<div class="linha" style="gap:10px;align-items:baseline;flex-wrap:wrap"><b style="font-size:26px">'+String(o.media).replace('.',',')+'</b><span class="mut">de 5 · '+o.n+' respostas'+(o.pais?' ('+o.pais+' de pais)':'')+'</span></div>';
   h+=[5,4,3,2,1].map(function(v){ var n=o.dist[v-1]; return '<div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span style="width:26px;text-align:center">'+CARAS[v-1]+'</span><div style="flex:1;min-width:0;background:#F4F6FB;border-radius:6px;height:12px"><div style="width:'+Math.round(n/mx*100)+'%;height:12px;border-radius:6px;background:'+(v>=4?'var(--coral)':v===3?'#9AA8C2':'var(--amarelo)')+'"></div></div><span class="peq" style="width:22px;text-align:right">'+n+'</span></div>'; }).join('');
   h+='<div class="peq" style="margin-top:8px">Satisfeitos (4–5): <b>'+o.bons+'%</b> · Insatisfeitos (1–2): <b>'+o.maus+'%</b> · Índice: <b>'+(o.indice>0?'+':'')+o.indice+'</b></div>';
-  if(o.coment) h+=o.coment.length?'<details style="margin-top:8px"><summary class="peq" style="cursor:pointer">Comentários ('+o.coment.length+')</summary>'+o.coment.map(function(c){ return '<div style="padding:6px 0;border-bottom:1px solid var(--linha)"><span>'+CARAS[c.v-1]+'</span> <span style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(c.t)+'</span>'+(c.q?' <span class="mut peq">· pai/mãe</span>':'')+'</div>'; }).join('')+'</details>':'<div class="mut peq" style="margin-top:6px">Sem comentários.</div>';
+  if(o.coment&&o.coment.length&&o.coment[0].v===undefined) return h+'<div style="margin-top:8px"><b class="peq">Comentários que a direção partilhou contigo</b>'+o.coment.map(function(c){ return '<div style="padding:6px 0;border-bottom:1px solid var(--linha);white-space:pre-wrap;overflow-wrap:anywhere">'+esc(c.t)+'</div>'; }).join('')+'</div>';
+  if(o.coment) h+=o.coment.length?'<details'+(aid&&S.avAberto===aid?' open':'')+' style="margin-top:8px"><summary class="peq" style="cursor:pointer">Comentários ('+o.coment.length+')</summary>'+(aid?'<div class="mut peq" style="margin:4px 0">Partilha com quem organizou só o que ajuda e motiva. Os comentários são anónimos.</div>':'')+o.coment.map(function(c){ return '<div style="padding:6px 0;border-bottom:1px solid var(--linha)"><span>'+CARAS[c.v-1]+'</span> <span style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(c.t)+'</span>'+(c.q?' <span class="mut peq">· pai/mãe</span>':'')+
+    (aid&&c.k?'<div><button class="btn mini '+(c.s?'':'sec')+'" style="margin-top:4px" onclick="partilhaC(\''+aid+'\',\''+esc(c.k)+'\','+(c.s?'false':'true')+')">'+(c.s?'Partilhado ✓ (tirar)':'Partilhar com quem organizou')+'</button></div>':'')+'</div>'; }).join('')+'</details>':'<div class="mut peq" style="margin-top:6px">Sem comentários.</div>';
   return h; }
+function fechaAv(id){ toast('Fechar já a avaliação? Quem ainda não avaliou deixa de poder.','Fechar',function(){ gravar('fecharAv',[S.tk,id],null,function(){ toast('Avaliação fechada. Quem organizou recebe o agradecimento.'); }); }); }
+function partilhaC(aid,k,sim){ S.avAberto=aid; gravar('partilharComent',[S.tk,aid,k,sim],function(){ var o=S.d.avRes&&S.d.avRes.ativ[aid]; (o&&o.coment||[]).forEach(function(c){ if(c.k===k) c.s=sim?1:0; }); },function(){ toast(sim?'Partilhado com quem organizou':'Deixou de estar partilhado'); }); }
+/* ---------- v28d1: boleias (só nomes; o resto combina-se fora da app) ---------- */
+function boleiasHtml(a){ var B=a.boleias||[], eu=PAIS()?S.d.euId:S.d.eu.id, quem=S.d.eu.id, pr=B.filter(function(b){return b.tipo==='precisa';}), lv=B.filter(function(b){return b.tipo==='leva';});
+  var minhaP=pr.filter(function(b){return b.m===quem;})[0], minhaL=lv.filter(function(b){return b.m===eu;})[0], vai=resposta(a.id)==='sim';
+  var livres=minhaL?minhaL.lugares-pr.filter(function(b){return b.com===eu;}).length:0;
+  var h='<div class="cartao"><h3>Boleias</h3><div class="mut peq" style="margin:-4px 0 8px">Só aparecem nomes. Combinem a hora e o sítio entre vocês.</div>';
+  h+='<div><b class="peq">Precisam de boleia ('+pr.length+')</b>'+(pr.length?pr.map(function(b){ return '<div class="linha entre" style="padding:6px 0;border-bottom:1px solid var(--linha);gap:8px"><span style="min-width:0;overflow-wrap:anywhere">'+esc(b.nome)+(b.com?' <span class="mut peq">· vai com '+esc(b.comNome)+'</span>':'')+'</span>'+
+    (b.com===eu?'<button class="btn sec mini" onclick="bol(\''+a.id+'\',\'largo\',{id:\''+b.id+'\'})">Largar</button>':!b.com&&minhaL&&livres>0&&b.m!==quem?'<button class="btn mini" onclick="bol(\''+a.id+'\',\'levoEste\',{id:\''+b.id+'\'})">Levo</button>':'')+'</div>'; }).join(''):'<div class="mut peq">Ninguém.</div>')+'</div>';
+  h+='<div style="margin-top:10px"><b class="peq">Levam ('+lv.length+')</b>'+(lv.length?lv.map(function(b){ var u=pr.filter(function(x){return x.com===b.m;}).length; return '<div style="padding:6px 0;border-bottom:1px solid var(--linha);overflow-wrap:anywhere">'+esc(b.nome)+' <span class="mut peq">· '+b.lugares+' lugar'+(b.lugares===1?'':'es')+' ('+Math.max(0,b.lugares-u)+' livre'+(b.lugares-u===1?'':'s')+')</span></div>'; }).join(''):'<div class="mut peq">Ninguém.</div>')+'</div>';
+  var bt='';
+  if(vai) bt+=minhaP?'<button class="btn sec mini" onclick="bol(\''+a.id+'\',\'tirar\',{id:\''+minhaP.id+'\'})">'+(PAIS()?esc(filhoN())+' já não precisa':'Já não preciso')+'</button>':'<button class="btn mini" onclick="bol(\''+a.id+'\',\'preciso\')">'+(PAIS()?esc(filhoN())+' precisa de boleia':'Preciso de boleia')+'</button>';
+  if(S.d.podeLevar&&(vai||S.d.direcao)) bt+=minhaL?'<button class="btn sec mini" onclick="bol(\''+a.id+'\',\'tirar\',{id:\''+minhaL.id+'\'})">Já não levo</button>':'<span class="linha" style="gap:6px"><select id="bolN'+a.id+'" class="campo" style="width:auto;margin:0;padding:6px 8px">'+[1,2,3,4,5,6,7,8].map(function(n){return '<option value="'+n+'"'+(n===3?' selected':'')+'>'+n+' lugar'+(n===1?'':'es')+'</option>';}).join('')+'</select><button class="btn mini" onclick="bol(\''+a.id+'\',\'levo\',{lugares:+$(\'#bolN'+a.id+'\').value})">Levo eu</button></span>';
+  if(bt) h+='<div class="btns" style="flex-wrap:wrap;align-items:center">'+bt+'</div>';
+  else if(!S.d.podeLevar&&!vai) h+='<div class="mut peq" style="margin-top:8px">Responde Sim para pedir boleia.</div>';
+  return h+'</div>'; }
+function bol(aid,acao,d){ ocupado(1); call('boleia',S.tk,aid,acao,d||{}).then(function(l){ ocupado(-1); var a=S.d.atividades.filter(function(x){return x.id===aid;})[0]; if(a) a.boleias=l; guarda('jam_d',JSON.stringify(S.d));
+  toast({preciso:'Pedido de boleia registado',levo:'Obrigado por ofereceres boleia!',levoEste:'Obrigado! Ficas a levar esta pessoa.',largo:'Boleia largada',tirar:'Retirado'}[acao]||'Feito'); render(); }).catch(function(e){ ocupado(-1); erro(e); }); }
 function avaliacoesDir(){ var R=S.d.avRes, adm=S.d.admin; if(!R&&!adm) return '';
   var h='<div class="cartao"><h3>Avaliações</h3><div class="mut peq" style="margin:-4px 0 8px">Anónimas, de 1 a 5. Os resultados aparecem quando a avaliação fecha e com 3 ou mais respostas.</div>';
   var ids=R?Object.keys(R.ativ||{}):[], at=ids.map(function(id){ return S.d.atividades.filter(function(a){return a.id===id;})[0]; }).filter(Boolean).sort(function(a,b){ return String(b.fim||b.inicio).localeCompare(String(a.fim||a.inicio)); });
@@ -2089,13 +2116,13 @@ function enviaSug(t){ var v=function(i){ var e=$('#'+i); return e?e.value.trim()
   if(t==='quiz') d={p:v('sgN'),c:v('sgC'),e:[v('sgE1'),v('sgE2'),v('sgE3')].filter(String)};
   if(!v('sgN')) return toast('Falta o principal.');
   if(t==='quiz'&&(!d.c||d.e.length<2)) return toast('Falta a resposta certa e 2 erradas.');
-  ocupado(1); call('proporPedido',S.tk,t,d,'').then(function(){ ocupado(-1); toast(t==='quiz'?'Enviado. Vais ver a resposta em Pedidos.':OBRIG_SUG); return carregar(true); }).then(function(){ ir('pedidos'); }).catch(function(e){ ocupado(-1); erro(e); }); }
+  ocupado(1); call('proporPedido',S.tk,t,d,'').then(function(){ ocupado(-1); toast(OBRIG[t]||OBRIG_SUG); return carregar(true); }).then(function(){ ir('pedidos'); }).catch(function(e){ ocupado(-1); erro(e); }); }
 function abrePropL(){ var id=S.p.id; S.propL=id; if((S.cacheTexto||{})[id]==null&&musica(id).temTexto) call('textoMusica',S.tk,id).then(function(t){ S.cacheTexto=S.cacheTexto||{}; S.cacheTexto[id]=t; render(); }).catch(erro); render(); setTimeout(function(){ var e=$('#pl'); if(e) e.scrollIntoView({block:'center'}); },80); }
 function propLHtml(m,tx){ return '<div style="border-top:1px dashed var(--linha);margin-top:10px;padding-top:6px"><div class="mut peq">Corrige a letra ou os acordes (notação portuguesa: Dó, Ré-, Mi7…). Quem trata das músicas confirma.</div>'+
   '<textarea id="pl" class="campo" style="min-height:220px;font-family:monospace">'+esc(tx||'')+'</textarea><input id="plN" class="campo" style="margin-top:6px" placeholder="O que mudaste? (opcional)">'+
   '<div class="btns"><button class="btn" onclick="enviaPropL(\''+m.id+'\')">Enviar para confirmar</button><button class="btn sec" onclick="S.propL=null;render()">Cancelar</button></div></div>'; }
 function enviaPropL(id){ var t=$('#pl').value; if(!t.trim()) return toast('Falta a letra.'); ocupado(1);
-  call('proporPedido',S.tk,'letra',{texto:t,nota:$('#plN').value.trim()},id).then(function(){ ocupado(-1); S.propL=null; toast('Enviado a quem trata das músicas'); carregar(true); render(); }).catch(function(e){ ocupado(-1); erro(e); }); }
+  call('proporPedido',S.tk,'letra',{texto:t,nota:$('#plN').value.trim()},id).then(function(){ ocupado(-1); S.propL=null; toast(OBRIG.letra); carregar(true); render(); }).catch(function(e){ ocupado(-1); erro(e); }); }
 /* ---------- v27: marcos possíveis (regras dos anos) ---------- */
 function anoEntrada(id,propM){
   if(S.edM){ var x=marcosDe(id).filter(function(z){return z.id===S.edM;})[0]; if(x&&x.tipo==='Entrada na JAM') return 2004; }
@@ -2165,7 +2192,7 @@ function fotosHistHtml(){
   return h+'</div>'; }
 function enviaFotoH(){ var f=$('#fhF').files&&$('#fhF').files[0]; if(!f) return toast('Escolhe a foto.'); var ano=$('#fhA').value, leg=$('#fhL').value.trim(); toast('A enviar foto…'); ocupado(1);
   Promise.all([reduz(f,1200,false,.8),reduz(f,200,true,.6)]).then(function(r){ return call('enviarFotoHistoria',S.tk,r[0],r[1],ano,leg); })
-    .then(function(r){ ocupado(-1); S.fhAberto=false; toast(r.direto?'Foto adicionada':'Enviada aos secretários para confirmar'); return carregar(true); }).then(function(){ render(); }).catch(function(e){ ocupado(-1); erro(e); }); }
+    .then(function(r){ ocupado(-1); S.fhAberto=false; toast(r.direto?'Foto adicionada':OBRIG.foto); return carregar(true); }).then(function(){ render(); }).catch(function(e){ ocupado(-1); erro(e); }); }
 function verFotoH(id){ var f=document.createElement('div'); f.className='folha'; f.id='folha'; f.onclick=function(){ f.remove(); };
   f.innerHTML='<div class="caixa" style="text-align:center"><div class="vazio">A abrir…</div></div>'; document.body.appendChild(f);
   call('fotoHist',S.tk,id).then(function(b){ var x=(S.d.fotosHist||[]).filter(function(z){return z.id===id;})[0]||{}; f.querySelector('.caixa').innerHTML=(b?'<img src="data:image/jpeg;base64,'+b+'" alt="" style="max-width:100%;height:auto;border-radius:10px">':'<div class="vazio">Não foi possível abrir.</div>')+'<div class="peq" style="margin-top:6px">'+esc([x.ano,x.legenda].filter(String).join(' · '))+'</div><div class="mut peq">Toca para fechar</div>'; }).catch(function(){ f.remove(); }); }

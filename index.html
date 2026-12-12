@@ -549,7 +549,7 @@ function renderNav(){
   tabs.push(['atividades','','Atividades'],['grupo','','Grupo']);
   if(S.d.pais) tabs=[['historia','','O grupo'],['contactos','','Contactos'],['atividades','','Atividades']];
   if(S.d.admin) tabs.push(['admin','','Admin']);
-  var base = {musica:'musicas',editarMusica:'musicas',missa:'missas',editarMissa:'missas',atividade:'atividades',editarAtividade:'atividades',perfil:'grupo',editarPerfil:'grupo',quiz:'inicio',pedidos:'inicio',sugerir:'inicio',avaliar:'inicio',nota:'inicio',completarPerfil:'inicio',completarDe:'inicio',historia:'grupo',contactos:'atividades',termo:'atividades'}[S.v] || S.v;
+  var base = {musica:'musicas',editarMusica:'musicas',missa:'missas',editarMissa:'missas',atividade:'atividades',editarAtividade:'atividades',perfil:'grupo',editarPerfil:'grupo',quiz:'inicio',pedidos:'inicio',sugerir:'inicio',avaliar:'inicio',nota:'inicio',completarPerfil:'inicio',completarDe:'inicio',historia:'grupo',destaque:'grupo',contactos:'atividades',termo:'atividades'}[S.v] || S.v;
   if(S.d.pais) base={atividade:'atividades',termo:'atividades',avaliar:'atividades',nota:'historia'}[S.v]||S.v;
   $('#nav').innerHTML='<div class="barra'+(tabs.length>5?' seis':'')+'">'+tabs.map(function(t){
     return '<button class="'+(base===t[0]?'on':'')+'" onclick="ir(\''+t[0]+'\')"><i>'+t[1]+'</i>'+t[2]+
@@ -642,7 +642,7 @@ VISTAS.inicio = function(){
   var mt0=minhasTarefas().length; var h = hero('', 'Olá, '+esc(nome)+' ', mt0?('Tens '+mt0+' coisa'+(mt0>1?'s':'')+' a teu cargo'):'Tudo pronto para cantar.');
   h+='<div class="pag">'+cartaoInstalar();
   if(d.perfilFalta||(d.minhaFalta||[]).length) h+='<div class="cartao toca" style="border:2px solid var(--amarelo);cursor:pointer" onclick="ir(\'completarPerfil\')"><div class="linha entre"><div><b>Completa o teu perfil</b><div class="mut peq">Falta: '+esc(faltaTxt(d.minhaFalta&&d.minhaFalta.length?d.minhaFalta:['nascimento','entrada']))+'.</div></div><span>›</span></div></div>';
-  h+=cartaoPedidos()+cartoesAv();
+  h+=cartaoPedidos()+cartoesAv()+vouLer();
   if((d.incompletos||[]).length) h+='<div class="cartao toca" style="cursor:pointer" onclick="S.incAb=true;ir(\'pedidos\')"><div class="linha entre"><div><b>Perfis por completar</b><div class="mut peq">'+d.incompletos.length+' membro'+(d.incompletos.length>1?'s':'')+' com dados em falta</div></div><span>›</span></div></div>';
   var mt=minhasTarefas();
   if(mt.length) h+='<div class="cartao" style="border:2px solid var(--amarelo)"><h3>És responsável · '+mt.length+'</h3>'+mt.map(function(x){
@@ -1104,6 +1104,7 @@ VISTAS.missa = function(){
       return '<div class="momento" '+(k>=0?'style="cursor:pointer" onclick="abreLista(event,\'missa\','+k+',\'missa\',{id:\''+x.id+'\'})"':'')+'>'+cab+
         '<div style="flex:1"><div class="lbl" style="color:'+cor(L.momento)+'">'+esc(L.momento)+'</div><b>'+esc(m?m.nome:it.texto||'')+'</b>'+(m&&m.tom?' <span class="mut peq">· '+esc(m.tom)+'</span>':'')+(m&&!m.temTexto?' <span class="mut peq">· sem letra na app</span>':'')+(!m?' <span class="mut peq">· não está no cancioneiro</span>':'')+'</div>'+(k>=0?'<span>›</span>':'')+'</div>'; }).join('');
   }).join('');
+  h+=leitoresHtml(x);
   var sgx=sugDaMissa(x);
   if(sgx.length && ED()) h+='<div class="cartao" style="border:2px solid var(--amarelo);margin:14px 0 4px"><h3 style="margin-bottom:4px">Sugestão para o que falta</h3><div class="mut peq" style="margin-bottom:6px">'+esc(tempoDe(x.data))+' · uma por momento</div>'+sgx.map(function(it){ var m=musica(it.musicaId); return '<div class="linha" style="padding:4px 0"><span class="mut peq" style="width:110px">'+esc(it.momento)+'</span><b class="peq" style="flex:1">'+esc(m?m.nome:'')+'</b></div>'; }).join('')+
     '<div class="btns"><button class="btn mini" onclick="usarSug(\''+x.id+'\')">Usar</button><button class="btn sec mini" onclick="editarSug(\''+x.id+'\')">Editar</button></div></div>';
@@ -1124,7 +1125,8 @@ function editarSug(id){ S.rascunho=comSug(id); ir('editarMissa',{novo:true,id:id
 function partilhar(id){
   var x=S.d.missas.filter(function(m){return m.id===id;})[0];
   var t='*JAM - Geraz do Lima*\n'+(TIPOS[x.tipo]||x.tipo)+' — '+dataBonita(x.data,true)+(x.nota?' ('+x.nota+')':'')+'\n\n'+
-    ordenaItens(itensM(x)).map(function(it){ var m=musica(it.musicaId); return '*'+it.momento+':* '+(m?m.nome+(m.tom?' ('+m.tom+')':''):it.texto||''); }).join('\n');
+    ordenaItens(itensM(x)).map(function(it){ var m=musica(it.musicaId); return '*'+it.momento+':* '+(m?m.nome+(m.tom?' ('+m.tom+')':''):it.texto||''); }).join('\n')+
+    (function(){ var L=x.leitores||{}, l=LEIT.filter(function(k){return L[k[0]]&&nomeDe(L[k[0]]);}).map(function(k){ return '*'+k[1]+':* '+nomeDe(L[k[0]]); }); return l.length?'\n\n'+l.join('\n'):''; })();
   window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
 }
 function novaMissa(comSug,data){
@@ -1154,7 +1156,7 @@ VISTAS.editarMissa = function(){
   }).join('');
   var extra=S.d.momentos.filter(function(m){ return !linhas.some(function(L){return L.momento===m;}); });
   if(extra.length) h+='<label>Juntar outro momento</label><select class="campo" onchange="if(this.value)abreEscolha(this.value,-1)"><option value="">Escolher…</option>'+extra.map(function(m){return '<option>'+esc(m)+'</option>';}).join('')+'</select>';
-  h+='</div><div class="btns" style="margin-bottom:20px"><button class="btn" onclick="gravaMissa()">Guardar missa</button>'+(r.tipo==='jam'?'<button class="btn sec" onclick="sugerirMissa()">Sugerir o que falta</button>':'')+'</div></div>';
+  h+='</div>'+leitoresEd(r)+'<div class="btns" style="margin-bottom:20px"><button class="btn" onclick="gravaMissa()">Guardar missa</button>'+(r.tipo==='jam'?'<button class="btn sec" onclick="sugerirMissa()">Sugerir o que falta</button>':'')+'</div></div>';
   return h;
 };
 function tiraItem(i){ S.rascunho.itens.splice(i,1); render(); }
@@ -1206,14 +1208,14 @@ function gravaMissa(){
   var lid=x.id||tmpId();
   gravar('guardarMissa',[S.tk,x],function(){
     var itens=(x.itens||[]).filter(function(it){return it.momento&&(it.musicaId||it.texto||it.sem);});
-    poe(S.d.missas,{id:lid,data:x.data,tipo:x.tipo||'jam',nota:x.nota||'',estado:estM(x),itens:itens});
+    poe(S.d.missas,{id:lid,data:x.data,tipo:x.tipo||'jam',nota:x.nota||'',estado:estM(x),itens:itens,leitores:x.leitores||{}});
     S.editar=false; S.v='missa'; S.p={id:lid}; S.anoM=x.data.slice(0,4);
   },function(id){ if(id!==lid) trocaId(S.d.missas,lid,id); toast('Missa guardada'); });
 }
 
 /* ---------- Atividades (v12: categorias, responsáveis, tarefas) ---------- */
-var CATS0=['Missa','Natal','Páscoa','Convívio','Formação','Retiro','Peregrinação','Angariação','Voluntariado','Reunião','Outra'];
-function categorias(){ var c=String(S.d.categorias||'').split(/\n|;/).map(function(x){return x.trim();}).filter(String); return c.length?c:CATS0; }
+var CATS0=['Missa','Ensaio','Natal','Páscoa','Convívio','Formação','Retiro','Peregrinação','Angariação','Voluntariado','Reunião','Outra'];
+function categorias(){ var c=String(S.d.categorias||'').split(/\n|;/).map(function(x){return x.trim();}).filter(String); c=c.length?c:CATS0; if(!c.some(function(x){return norm(x).replace(/s$/,'')==='ensaio';})) c=c.concat(['Ensaio']); return c; }
 function nomeDe(id){ var p=pessoa(id); return p?nomeV(p):''; }
 /* v26: nomes repetidos (ex.: duas Maria Barros) levam uma marca para se distinguirem */
 function nomeV(p){ return p.nome+(p.dif?' ('+p.dif+')':''); }
@@ -1712,6 +1714,7 @@ VISTAS.grupo = function(){
   h+='<div class="pag">';
   var mp=S.d.meus||{}, iaE=idade(mp.nascimento), faltaEE=iaE!=null&&iaE<18&&(!mp.eeNome||!mp.eeTel);
   h+='<div class="grelha" style="margin-top:10px"><button class="btn" onclick="ir(\'historia\')">A nossa história</button><button class="btn" onclick="'+(S.d.estatutos?'ir(\'estatutos\')':'toast(\'Os estatutos ainda não foram colocados.\')')+'">Estatutos</button></div><button class="btn sec larga" style="margin-top:10px" onclick="ir(\'quiz\')">Quiz JAM e ranking</button><button class="btn sec larga" style="margin-top:10px" onclick="ir(\'pedidos\')">Pedidos'+(nNotif()?' ('+nNotif()+')':'')+'</button><button class="btn sec larga" style="margin-top:10px" onclick="ir(\'nota\')">Deixar uma nota à direção</button>';
+  h+=destaquesHtml(null);
   if(eu) h+='<div class="item" onclick="ir(\''+(faltaEE?'editarPerfil':'perfil')+'\',{id:\''+eu.id+'\'})" style="border:2px solid var(--amarelo)">'+avatar(eu)+'<div class="meio"><div class="nome">O meu perfil</div><div class="mut peq">'+(faltaEE?'<b style="color:#A61E25">Falta o contacto do encarregado de educação</b>':(eu.temFoto?'Foto, percurso e contactos':'Põe a tua foto e o teu percurso'))+'</div></div><span>›</span></div>';
   h+='<div class="pesq" style="margin-top:10px"><input id="gq" placeholder="Procurar membro…" value="'+esc(S.gq||'')+'" oninput="S.gq=this.value;filtraGrupo()"></div>';
   h+='<select class="campo" style="margin-top:10px" onchange="S.fGrupo=this.value;render()">'+[['todos','Todos'],['juv','Juvenis'],['jov','Jovens'],['jam','JAMistas'],['pre','Pré-JAMistas'],['dir','Direção']].map(function(c){
@@ -1748,6 +1751,7 @@ VISTAS.perfil = function(){
     (p.temFoto?'<button class="btn perigo mini" onclick="tiraFoto('+id+')">Tirar foto</button>':'')+
     '<button class="btn sec mini" onclick="ir(\'editarPerfil\',{id:'+id+'})">Editar dados</button></div>';
   if(eu) h+=segurancaHtml();
+  h+=destaquesHtml(p.id);
   // percurso
   var ms=marcosDe(p.id), naoAp=marcosNaoAplicaveis(p.id);
   var propM=eu?(S.d.meusPedidos||[]).filter(function(q){return q.tipo==='marco'&&q.estado==='pendente';}):(S.d.porConfirmar||[]).filter(function(q){return q.tipo==='marco'&&q.membroId===p.id;});
@@ -1973,6 +1977,50 @@ VISTAS.pedidos=function(){
   if(novosPed().length) S.aposRender=function(){ S.d.pVisto=new Date().toISOString(); guarda('jam_d',JSON.stringify(S.d)); call('vistoPedidos',S.tk).catch(function(){}); renderNav(); };
   return h+'</div>';
 };
+/* ---------- v28d2: destaques, leitores por missa ---------- */
+var TEMAS_D=[['dedicacao','Dedicação'],['empenho','Empenho'],['participacao','Participação'],['preparacao','Preparação']];
+function temaD(k){ var t=TEMAS_D.filter(function(x){return x[0]===k;})[0]; return t?t[1]:k; }
+function destaquesHtml(pid){ if(PAIS()) return ''; var D=(S.d.destaques||[]).filter(function(d){ return !pid||d.para===pid; }), eu=S.d.eu.id, dir=!!(S.d.direcao||ED());
+  if(pid&&!D.length) return pid===eu?'':'<button class="btn sec larga" style="margin-top:10px" onclick="ir(\'destaque\',{para:\''+pid+'\'})">Dar um destaque</button>';
+  var max=pid||S.dTodos?D.length:4;
+  var h='<div class="cartao"><div class="linha entre" style="flex-wrap:wrap;gap:6px"><h3 style="margin:0">Destaques</h3>'+(pid===eu?'':'<button class="btn mini" onclick="ir(\'destaque\''+(pid?',{para:\''+pid+'\'}':',{}')+')">'+(pid?'Destacar':'Dar um destaque')+'</button>')+'</div>'+
+    (pid?'':'<div class="mut peq" style="margin:4px 0 2px">Reconhece quem se dedica, se empenha, participa ou prepara as coisas da JAM.</div>');
+  h+=D.length?D.slice(0,max).map(function(d){ var pode=dir||d.de===eu||d.para===eu;
+    return '<div class="linha" style="align-items:flex-start;padding:8px 0;border-top:1px solid var(--linha)"><div style="flex:1;min-width:0"><b>'+esc(nomeDe(d.para)||'?')+'</b> <span class="estado final" style="font-size:11px">'+esc(temaD(d.tema))+'</span>'+
+      (d.texto?'<div style="margin-top:2px;overflow-wrap:anywhere">'+esc(d.texto)+'</div>':'')+'<div class="mut peq">de '+esc(nomeDe(d.de)||'?')+' · '+esc(dataBonita(d.q))+'</div></div>'+
+      (pode?'<button class="x" title="Retirar" onclick="tiraDestaque(\''+d.id+'\')">✕</button>':'')+'</div>'; }).join('')
+    :(pid?'':'<div class="vazio">Ainda sem destaques. Sê o primeiro!</div>');
+  if(!pid&&D.length>max) h+='<button class="chip" style="margin-top:6px" onclick="S.dTodos=true;render()">Ver todos ('+D.length+')</button>';
+  return h+'</div>'; }
+VISTAS.destaque=function(){ S.editar=true; var eu=S.d.eu.id, pre=S.p.para||'';
+  var L=(S.d.grupoLista||[]).filter(function(p){return p.id!==eu;}).sort(function(a,b){return a.nome.localeCompare(b.nome,'pt');});
+  if(!S.dTema||S.dPara!==pre){ S.dTema=''; S.dPara=pre; }
+  var h=hero('azul','Dar um destaque','Fica no Grupo, à vista de todos os membros',"atras(function(){ir('grupo')})")+'<div class="pag"><div class="cartao">'+
+    '<label style="margin-top:0">Quem queres destacar?</label><select id="dsP" class="campo"><option value="">Escolhe…</option>'+L.map(function(p){ return '<option value="'+p.id+'" '+(p.id===pre?'selected':'')+'>'+esc(nomeV(p))+'</option>'; }).join('')+'</select>'+
+    '<label>Porquê?</label><div class="grelha" id="dsT" style="margin-top:4px">'+TEMAS_D.map(function(t){ return '<button type="button" class="btn sec'+(S.dTema===t[0]?' on':'')+'" data-t="'+t[0]+'" style="margin:0" onclick="S.dTema=\''+t[0]+'\';document.querySelectorAll(\'#dsT button\').forEach(function(b){var o=b.dataset.t===S.dTema;b.classList.toggle(\'on\',o);b.style.background=o?\'var(--noite)\':\'\';b.style.color=o?\'#fff\':\'\';})">'+t[1]+'</button>'; }).join('')+'</div>'+
+    '<label>Uma frase (opcional)</label><textarea id="dsX" class="campo" maxlength="200" placeholder="ex.: Preparou o ensaio de Natal com todo o cuidado"></textarea>'+
+    '<div class="mut peq" style="margin-top:6px">Escreve só coisas boas. A direção pode retirar destaques.</div>'+
+    '<div class="btns"><button class="btn" id="dsEnv" onclick="enviaDestaque()">Dar destaque</button></div></div></div>';
+  if(S.dTema) S.aposRender0=function(){ var b=document.querySelector('#dsT button[data-t="'+S.dTema+'"]'); if(b){ b.style.background='var(--noite)'; b.style.color='#fff'; } };
+  return h; };
+function enviaDestaque(){ var para=($('#dsP')||{}).value, tx=(($('#dsX')||{}).value||'').trim();
+  if(!para) return toast('Escolhe a pessoa.'); if(!S.dTema) return toast('Escolhe o porquê.');
+  var b=$('#dsEnv'); if(b) b.disabled=true; ocupado(1);
+  call('destacar',S.tk,para,S.dTema,tx).then(function(id){ ocupado(-1); (S.d.destaques=S.d.destaques||[]).unshift({id:id,de:S.d.eu.id,para:para,tema:S.dTema,texto:tx.slice(0,200),q:hojeLocal()}); S.dTema=''; S.editar=false; toast('Obrigado! O teu destaque já está no Grupo.'); ir('grupo'); })
+    .catch(function(e){ ocupado(-1); if(b) b.disabled=false; erro(e); }); }
+function tiraDestaque(id){ toast('Retirar este destaque?','Retirar',function(){ gravar('retirarDestaque',[S.tk,id],function(){ S.d.destaques=(S.d.destaques||[]).filter(function(d){return d.id!==id;}); render(); },function(){ toast('Destaque retirado'); }); }); }
+var LEIT=[['l1','1.ª leitura'],['l2','2.ª leitura'],['pr','Preces']];
+function leitoresHtml(x){ var L=x.leitores||{}, tem=LEIT.some(function(k){return L[k[0]]&&nomeDe(L[k[0]]);});
+  if(!tem&&!ED()) return '';
+  return '<div class="cartao" style="margin-top:14px"><h3>Leitores</h3>'+LEIT.map(function(k){ var n=L[k[0]]?nomeDe(L[k[0]]):'';
+    return '<div class="linha entre" style="padding:4px 0"><span class="mut peq">'+k[1]+'</span><b class="peq" style="text-align:right">'+(n?esc(n)+(L[k[0]]===S.d.eu.id?' (tu)':''):'<span class="vazioM">por escolher</span>')+'</b></div>'; }).join('')+
+    (ED()&&!tem?'<div class="mut peq" style="margin-top:4px">Escolhe em "Escolher músicas".</div>':'')+'</div>'; }
+function leitoresEd(r){ var L=r.leitores||(r.leitores={}); LEIT.forEach(function(k){ if(L[k[0]]&&!pessoa(L[k[0]])) L[k[0]]=''; }); var G=(S.d.grupoLista||[]).slice().sort(function(a,b){return a.nome.localeCompare(b.nome,'pt');});
+  return '<div class="cartao"><h3>Leitores</h3><div class="mut peq" style="margin:-4px 0 4px">Quem lê conta para os reconhecimentos.</div>'+LEIT.map(function(k){
+    return '<label>'+k[1]+'</label><select class="campo" onchange="S.rascunho.leitores[\''+k[0]+'\']=this.value"><option value="">Ninguém ainda</option>'+G.map(function(p){ return '<option value="'+p.id+'" '+(L[k[0]]===p.id?'selected':'')+'>'+esc(nomeV(p))+'</option>'; }).join('')+'</select>'; }).join('')+'</div>'; }
+function vouLer(){ var eu=S.d.eu.id, x=(S.d.missas||[]).filter(function(m){ var d=diasAte(m.data); return d!=null&&d>=0&&d<=21&&m.leitores&&LEIT.some(function(k){return m.leitores[k[0]]===eu;}); }).sort(function(a,b){return a.data<b.data?-1:1;})[0];
+  if(!x) return ''; var o=LEIT.filter(function(k){return x.leitores[k[0]]===eu;}).map(function(k){return k[1];}).join(' e ');
+  return '<div class="cartao toca" style="border:2px solid var(--amarelo);cursor:pointer" onclick="ir(\'missa\',{id:\''+x.id+'\'})"><div class="linha entre"><div><b>Vais ler na missa</b><div class="mut peq">'+esc(o)+' · '+esc(dataBonita(x.data,true))+'</div></div><span>›</span></div></div>'; }
 /* ---------- v28c2: avaliações anónimas (escala única de 1 a 5), notas para a direção, reconhecimentos ---------- */
 var OBRIG_SUG='Obrigado pela sugestão! Vamos ter em consideração se fizer sentido para o grupo.';
 /* v28d1: todas as sugestões recebem agradecimento */
@@ -1983,7 +2031,7 @@ function cartoesAv(){ var d=S.d, h='', A=d.avPend||[];
   if(A.length){ var x=A[0]; h+='<div class="cartao toca" style="border:2px solid var(--amarelo);cursor:pointer" onclick="ir(\'avaliar\',{tipo:\'ativ\',id:\''+x.id+'\'})"><div class="linha entre"><div><b>Como correu '+esc(x.titulo)+'?</b><div class="mut peq">'+(PAIS()?'Dá a tua opinião de pai/mãe. ':'')+'É anónimo e demora 10 segundos.'+(A.length>1?' Tens mais '+(A.length-1)+' por avaliar.':'')+'</div></div><span>›</span></div></div>'; }
   if(d.avApp && le('jam_avAppAdia')!==d.avApp) h+='<div class="cartao toca" style="cursor:pointer" onclick="ir(\'avaliar\',{tipo:\'app\'})"><div class="linha entre"><div><b>O que achas da app?</b><div class="mut peq">Uma pergunta anónima para a melhorarmos.</div></div><span>›</span></div></div>';
   var rc=(Array.isArray(d.reconh)?d.reconh:[]).filter(function(x){ return !le('jam_rec_'+d.eu.id+'_'+x.k); })[0];
-  if(rc) h+='<div class="cartao" style="background:#EEF4FF;border:2px solid var(--coral2)"><b>Obrigado!</b><div style="margin-top:4px">'+esc(rc.t)+'</div><div class="btns" style="margin-top:8px">'+(rc.a?'<button class="btn mini" onclick="guarda(\'jam_rec_'+d.eu.id+'_'+esc(rc.k)+'\',\'1\');ir(\'atividade\',{id:\''+esc(rc.a)+'\'})">Ver a avaliação</button>':'')+'<button class="btn '+(rc.a?'sec ':'')+'mini" onclick="guarda(\'jam_rec_'+d.eu.id+'_'+esc(rc.k)+'\',\'1\');render()">Fechar</button></div></div>';
+  if(rc) h+='<div class="cartao" style="background:#EEF4FF;border:2px solid var(--coral2)"><b>'+(rc.g?'Parabéns!':'Obrigado!')+'</b><div style="margin-top:4px">'+esc(rc.t)+'</div><div class="btns" style="margin-top:8px">'+(rc.a?'<button class="btn mini" onclick="guarda(\'jam_rec_'+d.eu.id+'_'+esc(rc.k)+'\',\'1\');ir(\'atividade\',{id:\''+esc(rc.a)+'\'})">Ver a avaliação</button>':'')+'<button class="btn '+(rc.a?'sec ':'')+'mini" onclick="guarda(\'jam_rec_'+d.eu.id+'_'+esc(rc.k)+'\',\'1\');render()">Fechar</button></div></div>';
   return h; }
 function escalaHtml(tipo){ var c=tipo==='ativ';
   return '<div class="escala" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px">'+[1,2,3,4,5].map(function(v){

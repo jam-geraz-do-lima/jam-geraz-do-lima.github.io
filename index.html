@@ -343,7 +343,21 @@ function aplicaDados(d){
   try{ marcaHomonimos(d); }catch(e){}
   if(!S.ano) S.ano = String(d.hoje||'').slice(0,4);
   var dl=$('#dlMusicas'); dl.innerHTML=d.musicas.map(function(m){return '<option value="'+esc(m.nome)+'">';}).join('');
+  try{ pushLigar(d); }catch(e){}
 }
+/* v28d2d: notificações push (OneSignal grátis). Liga o telemóvel à conta (id do membro) e pede autorização uma vez. */
+var PUSH_APP='3ca1812d-3bbf-493c-a4b3-733974f787a8';
+function pushLigar(d){
+  if(!d||!d.eu||!d.eu.id||!('Notification' in window)||!('serviceWorker' in navigator)) return;
+  if(S.pushId===d.eu.id) return; S.pushId=d.eu.id;
+  window.OneSignalDeferred=window.OneSignalDeferred||[];
+  if(!window.PUSH_SDK){ window.PUSH_SDK=1; var sc=document.createElement('script'); sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sc.defer=true; document.head.appendChild(sc);
+    OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({appId:PUSH_APP, serviceWorkerPath:'sw.js', serviceWorkerParam:{scope:'/'}, notifyButton:{enable:false},
+      promptOptions:{slidedown:{prompts:[{type:'push',autoPrompt:false,text:{actionMessage:'Queres receber avisos da JAM no telemóvel (atividades, missas, pedidos)?',acceptButton:'Sim, quero',cancelButton:'Agora não'}}]}}}); }); }
+  var id=d.eu.id;
+  OneSignalDeferred.push(async function(OneSignal){ try{ await OneSignal.login(id); if(OneSignal.Notifications.permission!==true && !lerG('jam_push_nao')) OneSignal.Slidedown.promptPush(); }catch(e){} });
+}
+function lerG(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function carregar(silencioso){
   var tk0=S.tk; if(!tk0) return Promise.resolve();
   return call('carregar', tk0).then(function(d){
@@ -365,7 +379,7 @@ function letrasFundo(v){
   call('letras', S.tk).then(function(l){ S.aPedirLetras=false; S.cacheTexto=l.t; S.letrasV=l.v; guarda('jam_l', JSON.stringify(l)); })
     .catch(function(){ S.aPedirLetras=false; });
 }
-function sairLocal(){ S.presOk=false; S.dadosFrescos=false; S.respSessao={}; var fo=document.getElementById('folha'); if(fo) fo.remove(); guarda('jam_tk',null); guarda('jam_d',null); guarda('jam_l',null); try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('jam_pinc_')===0) localStorage.removeItem(k); }); }catch(e){} S.tk=null; S.d=null; S.cacheTexto=null; S.letrasV=null; $('#nav').innerHTML=''; ecraEntrar(); }
+function sairLocal(){ try{ S.pushId=null; if(window.OneSignalDeferred) OneSignalDeferred.push(function(O){ try{ O.logout(); }catch(e){} }); }catch(e){} S.presOk=false; S.dadosFrescos=false; S.respSessao={}; var fo=document.getElementById('folha'); if(fo) fo.remove(); guarda('jam_tk',null); guarda('jam_d',null); guarda('jam_l',null); try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('jam_pinc_')===0) localStorage.removeItem(k); }); }catch(e){} S.tk=null; S.d=null; S.cacheTexto=null; S.letrasV=null; $('#nav').innerHTML=''; ecraEntrar(); }
 function sairTudo(){ var t=S.tk; guarda('jam_nome',null); guarda('jam_bio',null); guarda('jam_tel',null); sairLocal(); if(t) google.script.run.sair(t); }
 
 function entTopo(sub){

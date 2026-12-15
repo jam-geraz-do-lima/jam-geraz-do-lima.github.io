@@ -353,10 +353,29 @@ function pushLigar(d){
   window.OneSignalDeferred=window.OneSignalDeferred||[];
   if(!window.PUSH_SDK){ window.PUSH_SDK=1; var sc=document.createElement('script'); sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sc.defer=true; document.head.appendChild(sc);
     OneSignalDeferred.push(async function(OneSignal){ await OneSignal.init({appId:PUSH_APP, serviceWorkerPath:'sw.js', serviceWorkerParam:{scope:'/'}, notifyButton:{enable:false},
-      promptOptions:{slidedown:{prompts:[{type:'push',autoPrompt:false,text:{actionMessage:'Queres receber avisos da JAM no telemóvel (atividades, missas, pedidos)?',acceptButton:'Sim, quero',cancelButton:'Agora não'}}]}}}); }); }
+      promptOptions:{slidedown:{prompts:[]}}}); }); }
   var id=d.eu.id;
-  OneSignalDeferred.push(async function(OneSignal){ try{ await OneSignal.login(id); if(OneSignal.Notifications.permission!==true && !lerG('jam_push_nao')) OneSignal.Slidedown.promptPush(); }catch(e){} });
+  OneSignalDeferred.push(async function(OneSignal){ try{ await OneSignal.login(id); if(Notification.permission==='granted') await OneSignal.User.PushSubscription.optIn(); }catch(e){} });
+  avisosObrig();
 }
+/* v28d2f: avisos obrigatórios. Ecrã que não se fecha até os avisos estarem ligados (exceto telemóveis sem suporte). */
+function avisosEstado(){
+  var ios=/iPad|iPhone|iPod/.test(navigator.userAgent), inst=window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+  if(ios&&!inst) return 'instalar';
+  if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window)) return 'sem';
+  return Notification.permission==='granted'?'ok':Notification.permission==='denied'?'bloqueado':'pedir'; }
+function avisosObrig(){
+  var e=avisosEstado(), o=document.getElementById('avisosOb');
+  if(e==='ok'||e==='sem'){ if(o) o.remove(); return; }
+  if(!o){ o=document.createElement('div'); o.id='avisosOb'; o.style.cssText='position:fixed;inset:0;z-index:9999;background:var(--petroleo);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto'; document.body.appendChild(o); }
+  var t={pedir:['Ativa os avisos da JAM','Para usares a app, os avisos têm de estar ligados: atividades, missas, pedidos e boleias chegam-te ao telemóvel, mesmo com a app fechada.','<button class="btn" style="width:100%" onclick="avisosPedir()">Ativar avisos</button>'],
+    bloqueado:['Os avisos estão bloqueados','Neste telemóvel os avisos foram recusados. Abre as definições do navegador → Definições do site → Notificações → permite jam-geraz-do-lima.github.io. Depois carrega em "Já ativei".','<button class="btn" style="width:100%" onclick="avisosObrig()">Já ativei</button>'],
+    instalar:['Instala a app no iPhone','No iPhone, os avisos só funcionam com a app instalada: carrega em Partilhar (quadrado com seta) → "Adicionar ao ecrã principal". Depois abre a JAM pelo ícone novo e entra outra vez.','']}[e];
+  o.innerHTML='<div class="cartao" style="max-width:420px;width:100%;text-align:center"><img src="icon-192.png" alt="" style="width:72px;height:72px;margin:0 auto 10px;display:block"><h3 style="margin:0 0 8px">'+t[0]+'</h3><p class="mut" style="margin:0 0 16px">'+t[1]+'</p>'+t[2]+'</div>'; }
+function avisosPedir(){
+  window.OneSignalDeferred=window.OneSignalDeferred||[];
+  OneSignalDeferred.push(async function(OneSignal){ try{ await OneSignal.Notifications.requestPermission(); if(Notification.permission==='granted') await OneSignal.User.PushSubscription.optIn(); }catch(e){} avisosObrig(); });
+  setTimeout(function(){ if(Notification.permission!=='default') avisosObrig(); },4000); }
 function lerG(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function carregar(silencioso){
   var tk0=S.tk; if(!tk0) return Promise.resolve();
@@ -379,7 +398,7 @@ function letrasFundo(v){
   call('letras', S.tk).then(function(l){ S.aPedirLetras=false; S.cacheTexto=l.t; S.letrasV=l.v; guarda('jam_l', JSON.stringify(l)); })
     .catch(function(){ S.aPedirLetras=false; });
 }
-function sairLocal(){ try{ S.pushId=null; if(window.OneSignalDeferred) OneSignalDeferred.push(function(O){ try{ O.logout(); }catch(e){} }); }catch(e){} S.presOk=false; S.dadosFrescos=false; S.respSessao={}; var fo=document.getElementById('folha'); if(fo) fo.remove(); guarda('jam_tk',null); guarda('jam_d',null); guarda('jam_l',null); try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('jam_pinc_')===0) localStorage.removeItem(k); }); }catch(e){} S.tk=null; S.d=null; S.cacheTexto=null; S.letrasV=null; $('#nav').innerHTML=''; ecraEntrar(); }
+function sairLocal(){ try{ var ao=document.getElementById('avisosOb'); if(ao) ao.remove(); S.pushId=null; if(window.OneSignalDeferred) OneSignalDeferred.push(function(O){ try{ O.logout(); }catch(e){} }); }catch(e){} S.presOk=false; S.dadosFrescos=false; S.respSessao={}; var fo=document.getElementById('folha'); if(fo) fo.remove(); guarda('jam_tk',null); guarda('jam_d',null); guarda('jam_l',null); try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('jam_pinc_')===0) localStorage.removeItem(k); }); }catch(e){} S.tk=null; S.d=null; S.cacheTexto=null; S.letrasV=null; $('#nav').innerHTML=''; ecraEntrar(); }
 function sairTudo(){ var t=S.tk; guarda('jam_nome',null); guarda('jam_bio',null); guarda('jam_tel',null); sairLocal(); if(t) google.script.run.sair(t); }
 
 function entTopo(sub){

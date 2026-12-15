@@ -940,10 +940,10 @@ function fotoLetra(id,naEdicao){
     reduz(f,2400,false,.9).then(function(b){ return call('lerFotoLetra',S.tk,b); })
       .then(function(t){ ocupado(-1); t=normalizaLetra(t);
         if(naEdicao){ var a=$('#mTexto'); if(a){ a.value=t; a.disabled=false; } toast('Letra lida. Confere e carrega em Guardar.'); return; }
-        /* v22b: guarda logo (sem passo de revisão), para tirar várias fotos seguidas */
-        var m=musica(id); if(!m) return;
-        var o={id:id,nome:m.nome,momentos:m.momentos,tom:m.tom||'',tempo:m.tempo||'',link:m.link||'',linkLetra:m.linkLetra||'',capa2008:m.capa2008||'',capa2018:m.capa2018||'',notas:m.notas||'',ensaio:m.ensaio||'',texto:t};
-        gravar('guardarMusica',[S.tk,o],function(){ m.temTexto=true; S.cacheTexto=S.cacheTexto||{}; S.cacheTexto[id]=t; },function(){ toast('Letra guardada: '+m.nome+'. Se algum acorde ficou fora do sítio, carrega em Editar.'); }); })
+        /* v28d2d (opção B): não guarda logo; abre a edição com o texto lido para rever e só grava em Guardar */
+        if(!musica(id)) return;
+        S.ocr={id:id,t:t}; ir('editarMusica',{id:id});
+        toast('Letra lida. Confere, corrige e carrega em Guardar.'); })
       .catch(function(e){ ocupado(-1); erro(e); });
   };
   i.click();
@@ -2158,7 +2158,7 @@ function leitoresEd(r){ var L=r.leitores||(r.leitores={}); LEIT.forEach(function
     return '<label>'+k[1]+'</label><select class="campo" onchange="S.rascunho.leitores[\''+k[0]+'\']=this.value"><option value="">Ninguém ainda</option>'+G.map(function(p){ return '<option value="'+p.id+'" '+(L[k[0]]===p.id?'selected':'')+'>'+esc(nomeV(p))+'</option>'; }).join('')+'</select>'; }).join('')+'</div>'; }
 function vouLer(){ var eu=S.d.eu.id, x=(S.d.missas||[]).filter(function(m){ var d=diasAte(m.data); return d!=null&&d>=0&&d<=21&&m.leitores&&LEIT.some(function(k){return m.leitores[k[0]]===eu;}); }).sort(function(a,b){return a.data<b.data?-1:1;})[0];
   if(!x) return ''; var o=LEIT.filter(function(k){return x.leitores[k[0]]===eu;}).map(function(k){return k[1];}).join(' e ');
-  return '<div class="cartao toca" style="border:2px solid var(--amarelo);cursor:pointer" onclick="ir(\'missa\',{id:\''+x.id+'\'})"><div class="linha entre"><div><b>Vais ler na missa</b><div class="mut peq">'+esc(o)+' · '+esc(dataBonita(x.data,true))+'</div></div><span>›</span></div></div>'; }
+  return '<div class="cartao toca" style="border:2px solid var(--amarelo);cursor:pointer" onclick="ir(\'missa\',{id:\''+x.id+'\'})"><div class="linha entre"><div><b>Vais ler na missa</b><div class="mut peq">'+esc(o)+' · '+esc(dataBonita(x.data,true))+(estM(x)==='final'?'':' (provisório)')+'</div></div><span>›</span></div></div>'; }
 /* ---------- v28c2: avaliações anónimas (escala única de 1 a 5), notas para a direção, reconhecimentos ---------- */
 var OBRIG_SUG='Obrigado pela sugestão! Vamos ter em consideração se fizer sentido para o grupo.';
 /* v28d1: todas as sugestões recebem agradecimento */

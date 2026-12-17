@@ -421,7 +421,7 @@ function letrasFundo(v){
   call('letras', S.tk).then(function(l){ S.aPedirLetras=false; S.cacheTexto=l.t; S.letrasV=l.v; guarda('jam_l', JSON.stringify(l)); })
     .catch(function(){ S.aPedirLetras=false; });
 }
-function sairLocal(){ try{ var ao=document.getElementById('avisosOb'); if(ao) ao.remove(); S.pushId=null; if(window.OneSignalDeferred) OneSignalDeferred.push(function(O){ try{ O.logout(); }catch(e){} }); }catch(e){} S.presOk=false; S.dadosFrescos=false; S.respSessao={}; var fo=document.getElementById('folha'); if(fo) fo.remove(); guarda('jam_tk',null); guarda('jam_d',null); guarda('jam_l',null); try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('jam_pinc_')===0) localStorage.removeItem(k); }); }catch(e){} S.tk=null; S.d=null; S.cacheTexto=null; S.letrasV=null; $('#nav').innerHTML=''; ecraEntrar(); }
+function sairLocal(){ try{ var ao=document.getElementById('avisosOb'); if(ao) ao.remove(); var po=document.getElementById('privOb'); if(po) po.remove(); S.pushId=null; if(window.OneSignalDeferred) OneSignalDeferred.push(function(O){ try{ O.logout(); }catch(e){} }); }catch(e){} S.presOk=false; S.dadosFrescos=false; S.respSessao={}; var fo=document.getElementById('folha'); if(fo) fo.remove(); guarda('jam_tk',null); guarda('jam_d',null); guarda('jam_l',null); try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('jam_pinc_')===0) localStorage.removeItem(k); }); }catch(e){} S.tk=null; S.d=null; S.cacheTexto=null; S.letrasV=null; $('#nav').innerHTML=''; ecraEntrar(); }
 function sairTudo(){ var t=S.tk; guarda('jam_nome',null); guarda('jam_bio',null); guarda('jam_tel',null); sairLocal(); if(t) google.script.run.sair(t); }
 
 function entTopo(sub){
@@ -2251,7 +2251,7 @@ var PRIV_TXT=[
  ['Quem é o responsável','Direção da JAM – Geraz do Lima. Podes contactá-la pela app ou pelo Facebook do grupo.'],
  ['Os teus direitos','Podes pedir à direção, a qualquer momento, para ver, corrigir ou apagar os teus dados.'],
  ['Menores de 13 anos','Quem aceita é o pai, a mãe ou o encarregado de educação, na app dos pais.']];
-function privHtml(){ return '<div style="text-align:left;max-height:46vh;overflow:auto;padding-right:4px">'+PRIV_TXT.map(function(p){ return '<h4 style="margin:10px 0 4px;font:600 15px Outfit,sans-serif;color:var(--noite)">'+p[0]+'</h4><p class="peq" style="margin:0;line-height:1.55">'+p[1]+'</p>'; }).join('')+'</div>'; }
+function privHtml(){ return '<div class="privBox" style="text-align:left;max-height:46vh;overflow:auto;padding-right:4px">'+PRIV_TXT.map(function(p){ return '<h4 style="margin:10px 0 4px;font:600 15px Outfit,sans-serif;color:var(--noite)">'+p[0]+'</h4><p class="peq" style="margin:0;line-height:1.55">'+p[1]+'</p>'; }).join('')+'</div>'; }
 function verPriv(){ var o=document.createElement('div'); o.id='privVer'; o.style.cssText='position:fixed;inset:0;z-index:9997;background:rgba(11,31,58,.7);display:flex;align-items:center;justify-content:center;padding:16px';
   o.innerHTML='<div class="cartao" style="max-width:460px;width:100%;margin:0"><h3 style="margin:0 0 4px">Proteção de dados</h3>'+privHtml()+'<button class="btn larga" style="margin-top:14px" onclick="this.closest(\'#privVer\').remove()">Fechar</button></div>'; document.body.appendChild(o); }
 function privObrig(){ var d=S.d, o=document.getElementById('privOb');
@@ -2261,9 +2261,12 @@ function privObrig(){ var d=S.d, o=document.getElementById('privOb');
   o=document.createElement('div'); o.id='privOb'; o.style.cssText='position:fixed;inset:0;z-index:9998;background:var(--petroleo);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
   var fi=d.privFilho?'<label class="peq" style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin-top:12px;text-align:left"><input type="checkbox" id="privFi" style="margin-top:3px"> <span>Como encarregado de educação, aceito também em nome de '+esc(filhoN?filhoN():'o meu filho ou filha')+' (menor de 13 anos).</span></label>':'';
   o.innerHTML='<div class="cartao" style="max-width:460px;width:100%;margin:0"><h3 style="margin:0 0 4px">Proteção de dados</h3><p class="mut peq" style="margin:0 0 4px">Antes de continuares, lê como a JAM trata os teus dados.</p>'+privHtml()+fi+
-    '<button class="btn larga" id="privBt" style="margin-top:14px" onclick="aceitaPriv()">Li e aceito</button><button class="ligacao" style="display:block;margin:8px auto 0" onclick="sairTudo()">Sair</button></div>';
-  document.body.appendChild(o); }
-function aceitaPriv(){ var d=S.d, f=$('#privFi');
+    '<p class="mut peq" id="privDica" style="margin:10px 0 0;text-align:center">Desce até ao fim do texto para poderes aceitar.</p><button class="btn larga" id="privBt" disabled style="margin-top:14px;opacity:.5" onclick="aceitaPriv()">Li e aceito</button><button class="ligacao" style="display:block;margin:8px auto 0" onclick="sairTudo()">Não aceito, sair</button></div>';
+  document.body.appendChild(o);
+  var bx=o.querySelector('.privBox'), bt=o.querySelector('#privBt'), di=o.querySelector('#privDica');
+  function fim(){ if(bx.scrollTop+bx.clientHeight>=bx.scrollHeight-10){ bt.disabled=false; bt.style.opacity=''; if(di) di.style.display='none'; } }
+  bx.addEventListener('scroll',fim); setTimeout(fim,50); }
+function aceitaPriv(){ var d=S.d, f=$('#privFi'); var bb=$('#privBt'); if(bb&&bb.disabled) return;
   if(d.privFilho&&f&&!f.checked) return toast('Marca a aceitação em nome do teu filho ou filha.');
   var b=$('#privBt'); if(b) b.disabled=true;
   var p=Promise.resolve(); if(d.privPede) p=p.then(function(){ return call('aceitarPriv',S.tk,false); }); if(d.privFilho) p=p.then(function(){ return call('aceitarPriv',S.tk,true); });

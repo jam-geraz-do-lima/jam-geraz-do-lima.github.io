@@ -91,6 +91,7 @@ a{color:var(--coral)}
 .pessoasD{max-height:260px;overflow:auto;border:1px solid var(--linha);border-radius:12px;margin-top:6px}.pessoasD label{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--linha);margin:0;font-weight:500;cursor:pointer}.pessoasD label:last-child{border-bottom:0}
 .galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.galeria .gm{background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--linha);display:flex;flex-direction:column;min-width:0}.galeria img,.galeria .semFoto{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#EEF3FD}.galeria .semFoto{display:flex;align-items:center;justify-content:center;font-size:30px}.galeria .gt{padding:8px 10px;flex:1}.galeria .gt b{display:block;overflow-wrap:anywhere;font-size:14px}
 .bnD{position:fixed;inset:0;z-index:9999;background:rgba(8,18,38,.78);display:flex;align-items:center;justify-content:center;padding:20px;animation:bnF .3s ease}.bnC{background:#fff;border-radius:24px;max-width:340px;width:100%;padding:26px 20px 20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45);animation:bnP .5s cubic-bezier(.2,1.4,.4,1)}.bnC h2{margin:6px 0 8px;font-size:20px}.bnC p{margin:6px 0;overflow-wrap:anywhere}.bnEstrela{font-size:72px;line-height:1;animation:bnE 1.2s ease-out}.bnIc{font-size:34px;margin:4px 0}@keyframes bnF{from{opacity:0}to{opacity:1}}@keyframes bnP{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}@keyframes bnE{0%{transform:scale(0) rotate(-180deg)}60%{transform:scale(1.3) rotate(15deg)}100%{transform:scale(1) rotate(0)}}@media (prefers-reduced-motion:reduce){.bnC,.bnEstrela,.bnD{animation:none}}
+.qsD{border-top:1px solid var(--linha)}.qsD summary{display:flex;align-items:center;gap:10px;padding:11px 0;cursor:pointer;list-style:none}.qsD summary::-webkit-details-marker{display:none}.qsD summary::after{content:'›';margin-left:auto;color:var(--mut,#7a869a);font-size:20px;transition:transform .2s}.qsD[open] summary::after{transform:rotate(90deg)}.qsD .qsE{font-size:20px;width:26px;text-align:center}.qsD p{margin:0 0 12px 36px}
 .qsGr{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px}.qsIt{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:13px;line-height:1.25;background:var(--fundo,#f4f6fb);border-radius:14px;padding:12px 6px}.qsIc{font-size:34px;line-height:1}.qsTexto p{margin:0 0 10px;line-height:1.6}.qsTexto h4{margin:14px 0 6px;font:600 15px Outfit,sans-serif;color:var(--noite)}
 .marca{display:flex;align-items:center;gap:10px;font-family:Outfit;font-weight:600;font-size:15px;margin-bottom:16px;letter-spacing:.3px}
 .logo{width:36px;height:36px;border-radius:50%;display:block;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
@@ -158,7 +159,7 @@ textarea.campo{min-height:90px;resize:vertical}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;padding:0 10px 10px;pointer-events:none}
 nav .barra{pointer-events:auto;display:flex;gap:4px;background:var(--noite);border-radius:18px;padding:6px;box-shadow:0 10px 30px rgba(11,31,58,.3);width:100%;max-width:520px}
 nav button{flex:1;border:0;background:transparent;color:rgba(255,255,255,.65);border-radius:12px;padding:11px 2px;cursor:pointer;font-weight:500;font-size:13px;position:relative}
-nav button i{display:none}
+nav button i{display:block;font-style:normal;font-size:17px;line-height:1;margin-bottom:3px}
 nav button.on{background:var(--amarelo);color:var(--noite);font-weight:600}
 .badge{position:absolute;top:3px;right:8%;background:#E5484D;color:#fff;border-radius:999px;font-size:10px;padding:1px 6px;font-weight:600}
 .letra{white-space:pre-wrap;font-family:Inter,monospace;line-height:1.6;font-size:var(--fs,17px);margin:0;overflow-x:auto}
@@ -605,10 +606,10 @@ function render(){
 }
 function renderNav(){
   var pend = S.d.admin ? (S.d.membros||[]).filter(function(m){return m.estado==='pendente';}).length : 0;
-  var tabs=[['conhecer','','Conhecer'],['inicio','','Início'],[S.subMM==='missas'?'missas':'musicas','','Missas e músicas']];
-  tabs.push(['atividades','','Atividades'],['grupo','','Grupo']);
-  if(S.d.pais) tabs=[['historia','','O grupo'],['contactos','','Contactos'],['atividades','','Atividades']];
-  if(S.d.admin) tabs.push(['admin','','Admin']);
+  var tabs=[['conhecer','📖','Conhecer'],['inicio','🏠','Início'],[S.subMM==='missas'?'missas':'musicas','🎵','Missas e músicas']];
+  tabs.push(['atividades','📅','Atividades'],['grupo','👥','Grupo']);
+  if(S.d.pais) tabs=[['historia','📖','O grupo'],['contactos','📞','Contactos'],['atividades','📅','Atividades']];
+  if(S.d.admin) tabs.push(['admin','⚙️','Admin']);
   var base = {musica:'musicas',editarMusica:'musicas',missas:'musicas',missa:'musicas',editarMissa:'musicas',meusDestaques:'grupo',quemSomos:'conhecer',estatutos:'conhecer',atividade:'atividades',editarAtividade:'atividades',perfil:'grupo',editarPerfil:'grupo',quiz:'inicio',pedidos:'inicio',sugerir:'inicio',avaliar:'inicio',nota:'inicio',completarPerfil:'inicio',completarDe:'inicio',historia:'conhecer',destaque:'grupo',cartaz:'atividades',contactos:'atividades',termo:'atividades'}[S.v] || S.v;
   if(S.d.pais) base={atividade:'atividades',termo:'atividades',avaliar:'atividades',nota:'historia',quemSomos:'historia'}[S.v]||S.v;
   $('#nav').innerHTML='<div class="barra'+(tabs.length>4?' seis':'')+'">'+tabs.map(function(t){
@@ -790,8 +791,6 @@ VISTAS.historia = function(){
 VISTAS.conhecer=function(){
   var anos=+String(S.d.hoje).slice(0,4)-2004-(String(S.d.hoje).slice(5)<'05-13'?1:0);
   var h=hero('azul','Conhecer a JAM','Fundada a 13 de maio de 2004 · '+anos+' anos')+'<div class="pag">'+quemSomosHtml('membro');
-  h+='<div class="cartao qsTexto"><h3>A nossa história</h3>'+qsGrelha([['🌱','2004 · O início'],['👦','2015 · Os Juvenis']])+'<button class="btn sec larga" style="margin-top:10px" onclick="ir(\'historia\')">Ler a história completa</button>'+
-    (S.d.estatutos?'':'<button class="btn sec larga" style="margin-top:10px" onclick="toast(\'Os estatutos ainda não foram colocados.\')">📜 Estatutos</button>')+'</div>';
   h+=galeriaHtml();
   h+='<div class="cartao"><h3>O nosso ano</h3>'+MESES_L.map(function(m,k){ return '<div class="linha entre" style="padding:6px 0;border-bottom:1px solid var(--linha);gap:10px"><span class="mut peq" style="text-transform:capitalize">'+m+'</span><b class="peq" style="text-align:right">'+esc(principal(k+1))+'</b></div>'; }).join('')+'</div>';
   return h+'</div>'; };
@@ -2309,15 +2308,26 @@ function subMM(cur){ S.subMM=cur; return '<div class="subMM"><button class="'+(c
 
 /* ---------- v29: Quem somos ---------- */
 function qsGrelha(L){ return '<div class="qsGr">'+L.map(function(x){ return '<div class="qsIt"><span class="qsIc">'+x[0]+'</span><span>'+x[1]+'</span></div>'; }).join('')+'</div>'; }
+function qsDet(L){ return L.map(function(x){ return '<details class="qsD"><summary><span class="qsE">'+x[0]+'</span><b>'+x[1]+'</b></summary><p>'+x[2]+'</p></details>'; }).join(''); }
 function quemSomosHtml(perfil){
   var est=perfil==='membro'&&S.d&&S.d.estatutos;
-  var h='<div class="cartao qsTexto"><h3>JAM Geraz do Lima</h3><p>Grupo de jovens de Geraz do Lima, nascido a 13 de maio de 2004 pelas mãos do Padre César Maciel. Fazemos parte da Juventude Alegria de Maria, um movimento nacional criado em 1978. O nosso lema: dar alegria a Nossa Senhora fazendo o bem.</p></div>'+
-    '<div class="cartao qsTexto"><h3>O que fazemos</h3>'+qsGrelha([['🎉','Convívios e festas'],['🎸','Música'],['🤝','Voluntariado'],['🌱','Crescer juntos'],['⛪','Fé']])+'<p class="mut peq" style="margin:10px 0 0">Gala de Natal, Janeiras, férias JAM, ensinar instrumentos, missa no 1.º sábado do mês, Páscoa Jovem e Fátima.</p></div>'+
-    '<div class="cartao qsTexto"><h3>O nosso símbolo</h3><div style="text-align:center;margin-bottom:8px"><img src="icon-192.png" alt="Símbolo da JAM" width="84" height="84" style="border-radius:50%"></div>'+qsGrelha([['🔵','Céu e luz'],['🤍','Pureza e amor'],['💛','Partilha']])+'</div>'+
-    '<div class="cartao qsTexto"><h3>Quem pode entrar</h3>'+qsGrelha([['🧒','Juvenis · 11 anos ou mais'],['🧑','Jovens · 16 anos ou mais']])+'<p style="margin:10px 0 0;text-align:center"><b>Junta-te a nós!</b></p>'+
-    (est?'<button class="btn sec larga" style="margin-top:10px" onclick="ir(\'estatutos\')">📜 Estatutos</button>':'<p class="mut peq" style="margin:8px 0 0;text-align:center">📜 Estatutos (em preparação)</p>')+'</div>';
-  if(perfil==='pais') h+='<div class="cartao qsTexto"><h3>Para os pais</h3>'+qsGrelha([['📚','Escola'],['🌱','Crescer'],['🎸','Música'],['💬','Falar connosco']])+'<p class="mut peq" style="margin:10px 0 0">Acompanhamos os mais novos: ver se está tudo bem na escola, ajudar a crescer, educar e ensinar.</p></div>';
-  else h+='<div class="cartao qsTexto"><h3>Mais do que um ecrã</h3>'+qsGrelha([['📚','Ajuda na escola'],['🎸','Aprender música'],['💬','Alguém para te ouvir'],['🤝','Amigos a sério']])+'<p style="margin:10px 0 0;text-align:center"><b>Sem julgamentos. É só apareceres.</b></p></div>';
+  var h='<div class="cartao qsTexto"><h3>JAM Geraz do Lima</h3><p>Somos um grupo de jovens de Geraz do Lima, nascido a 13 de maio de 2004 pelas mãos do Padre César Maciel. Fazemos parte da Juventude Alegria de Maria, um movimento nacional criado em 1978, e o nosso lema é dar alegria a Nossa Senhora fazendo o bem.</p>'+
+    (perfil==='membro'&&S.d&&S.d.historia?'<button class="ligacao" style="padding:0" onclick="ir(\'historia\')">Ler a história completa ›</button>':'')+'</div>'+
+    '<div class="cartao qsTexto"><h3>O que fazemos</h3>'+qsDet([
+      ['🎉','Convívios e festas','Gala de Natal, Cantar das Janeiras, férias JAM, aniversário do grupo e muito mais.'],
+      ['🎸','Música','Cantamos e tocamos juntos, e ensinamos a tocar instrumentos.'],
+      ['🤝','Voluntariado','Ajudamos a comunidade e colaboramos com outras associações em cultura e desporto.'],
+      ['🌱','Crescer juntos','Dinâmicas de grupo e formação pessoal, e quem já passou pelo grupo ajuda os mais novos.'],
+      ['⛪','Fé','Animamos a missa no primeiro sábado de cada mês e vamos à Páscoa Jovem (3 dias de retiro com jovens de todo o país) e à peregrinação a Fátima.']])+'</div>'+
+    '<div class="cartao qsTexto"><h3>O nosso símbolo</h3><div style="text-align:center;margin-bottom:6px"><img src="icon-192.png" alt="Símbolo da JAM" width="84" height="84" style="border-radius:50%"></div>'+qsDet([
+      ['🔵','O círculo azul','O céu e a luz que cada um leva aos outros.'],
+      ['🤍','O lírio branco','A pureza, o amor a Deus e o amor aos outros.'],
+      ['💛','Os estiletes amarelos','A vontade de partilhar.']])+'</div>'+
+    '<div class="cartao qsTexto"><h3>Quem pode entrar</h3><p>Juvenis a partir dos 11 anos e Jovens a partir dos 16. Junta-te a nós!</p>'+
+    (est?'<button class="btn sec larga" onclick="ir(\'estatutos\')">📜 Estatutos</button>':'<p class="mut peq" style="margin:0">Estatutos (em preparação)</p>')+'</div>';
+  if(perfil==='pais') h+='<div class="cartao qsTexto"><h3>Para os pais</h3><p style="margin:0">Acompanhamos os mais novos em várias frentes: ver se está tudo bem na escola, ajudar a crescer, educar e ensinar. Há pais que já vieram falar connosco com este objetivo, e estamos sempre disponíveis para isso.</p></div>';
+  else if(perfil==='membro') h+='<div class="cartao qsTexto"><h3>Mais do que um ecrã</h3><p>Passamos o dia ligados, mas nem sempre perto de alguém. Às vezes é difícil falar do que se passa: a escola, os amigos, a pressão das redes. Aqui não precisas de fingir.</p><p>Ajuda na escola · Aprender música · Alguém para te ouvir · Amigos a sério</p><p style="margin:0"><b>Sem julgamentos. É só apareceres.</b></p></div>';
+  else h+='<div class="cartao qsTexto"><h3>Mais do que um ecrã</h3><p>Ajuda na escola · Aprender música · Alguém para te ouvir · Amigos a sério</p><p style="margin:0"><b>Sem julgamentos. É só apareceres.</b></p></div>';
   return h; }
 VISTAS.quemSomos=function(){ return hero('azul','Quem somos','JAM Geraz do Lima',PAIS()?"ir('historia')":"ir('conhecer')")+'<div class="pag">'+quemSomosHtml(PAIS()?'pais':'membro')+galeriaHtml()+'</div>'; };
 

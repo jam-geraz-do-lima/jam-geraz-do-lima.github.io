@@ -92,7 +92,8 @@ a{color:var(--coral)}
 .galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.galeria .gm{background:#fff;border-radius:12px;overflow:hidden;border:1px solid var(--linha);display:flex;flex-direction:column;min-width:0}.galeria img,.galeria .semFoto{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#EEF3FD}.galeria .semFoto{display:flex;align-items:center;justify-content:center;font-size:30px}.galeria .gt{padding:8px 10px;flex:1}.galeria .gt b{display:block;overflow-wrap:anywhere;font-size:14px}
 .bnD{position:fixed;inset:0;z-index:9999;background:rgba(8,18,38,.78);display:flex;align-items:center;justify-content:center;padding:20px;animation:bnF .3s ease}.bnC{background:#fff;border-radius:24px;max-width:340px;width:100%;padding:26px 20px 20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45);animation:bnP .5s cubic-bezier(.2,1.4,.4,1)}.bnC h2{margin:6px 0 8px;font-size:20px}.bnC p{margin:6px 0;overflow-wrap:anywhere}.bnEstrela{font-size:72px;line-height:1;animation:bnE 1.2s ease-out}.bnIc{font-size:34px;margin:4px 0}@keyframes bnF{from{opacity:0}to{opacity:1}}@keyframes bnP{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}@keyframes bnE{0%{transform:scale(0) rotate(-180deg)}60%{transform:scale(1.3) rotate(15deg)}100%{transform:scale(1) rotate(0)}}@media (prefers-reduced-motion:reduce){.bnC,.bnEstrela,.bnD{animation:none}}
 .qsD{border-top:1px solid var(--linha)}.qsD summary{display:flex;align-items:center;gap:10px;padding:11px 0;cursor:pointer;list-style:none}.qsD summary::-webkit-details-marker{display:none}.qsD summary::after{content:'›';margin-left:auto;color:var(--mut,#7a869a);font-size:20px;transition:transform .2s}.qsD[open] summary::after{transform:rotate(90deg)}.qsD .qsE{font-size:20px;width:26px;text-align:center}.qsD p{margin:0 0 12px 36px}
-.qsGr{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px}.qsIt{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:13px;line-height:1.25;background:var(--fundo,#f4f6fb);border-radius:14px;padding:12px 6px}.qsIc{font-size:34px;line-height:1}.qsTexto p{margin:0 0 10px;line-height:1.6}.qsTexto h4{margin:14px 0 6px;font:600 15px Outfit,sans-serif;color:var(--noite)}
+.dsC{display:flex;gap:12px;align-items:flex-start;background:var(--cartao);border-radius:var(--raio);box-shadow:var(--sombra);border:1px solid #EDF1F7;padding:14px;margin:12px 0}.dsI{flex:0 0 auto;width:46px;height:46px;border-radius:50%;background:var(--fundo,#f4f6fb);display:flex;align-items:center;justify-content:center;font-size:24px}
+.qsGr{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.qsIt{flex:0 0 calc(33.333% - 7px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:13px;line-height:1.25;background:var(--fundo,#f4f6fb);border-radius:14px;padding:12px 6px;border:1px solid transparent}.qsGr.c2 .qsIt{flex-basis:calc(50% - 5px)}.qsIt.tap{cursor:pointer;border-color:var(--linha)}.qsIc{font-size:34px;line-height:1}.qsTexto p{margin:0 0 10px;line-height:1.6}.qsTexto h4{margin:14px 0 6px;font:600 15px Outfit,sans-serif;color:var(--noite)}
 .marca{display:flex;align-items:center;gap:10px;font-family:Outfit;font-weight:600;font-size:15px;margin-bottom:16px;letter-spacing:.3px}
 .logo{width:36px;height:36px;border-radius:50%;display:block;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
 .quizTop{margin-left:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;width:34px;height:30px;font-size:16px;line-height:1;cursor:pointer;padding:0}.quizTop+.sair{margin-left:0}.sair{margin-left:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:5px 12px;font-weight:500;font-size:13px;cursor:pointer}
@@ -159,7 +160,7 @@ textarea.campo{min-height:90px;resize:vertical}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;padding:0 10px 10px;pointer-events:none}
 nav .barra{pointer-events:auto;display:flex;gap:4px;background:var(--noite);border-radius:18px;padding:6px;box-shadow:0 10px 30px rgba(11,31,58,.3);width:100%;max-width:520px}
 nav button{flex:1;border:0;background:transparent;color:rgba(255,255,255,.65);border-radius:12px;padding:11px 2px;cursor:pointer;font-weight:500;font-size:13px;position:relative}
-nav button i{display:block;font-style:normal;font-size:17px;line-height:1;margin-bottom:3px}
+nav button i{display:block;font-style:normal;font-size:23px;line-height:1}
 nav button.on{background:var(--amarelo);color:var(--noite);font-weight:600}
 .badge{position:absolute;top:3px;right:8%;background:#E5484D;color:#fff;border-radius:999px;font-size:10px;padding:1px 6px;font-weight:600}
 .letra{white-space:pre-wrap;font-family:Inter,monospace;line-height:1.6;font-size:var(--fs,17px);margin:0;overflow-x:auto}
@@ -594,7 +595,7 @@ function render(){
   if(S.d.pais && ['atividade','historia','contactos','termo','avaliar','nota','quemSomos'].indexOf(S.v)<0) S.v='atividades';
   if(S.d.perfilFalta && !S.d.pais && !S.pfVisto && !S.editar && (!S.v||S.v==='inicio')){ S.pfVisto=true; S.v='completarPerfil'; }
   try{ var nb=nNotif(); if(navigator.setAppBadge){ if(nb) navigator.setAppBadge(nb); else navigator.clearAppBadge(); } }catch(e){}
-  if(!S.d.pais && !S.cvVisto && (!S.v||S.v==='inicio')){ S.cvVisto=true; try{ if(!localStorage.getItem('jam_cv')){ localStorage.setItem('jam_cv','1'); S.v='conhecer'; } }catch(e){} }
+  if(['inicio','conhecer','musicas','missas','atividades','grupo','admin'].indexOf(S.v)>=0) S.tabAnt=S.v;
   var f = VISTAS[S.v] || VISTAS.inicio;
   $('#app').innerHTML = f();
   try{ privObrig(); }catch(e){}
@@ -606,14 +607,15 @@ function render(){
 }
 function renderNav(){
   var pend = S.d.admin ? (S.d.membros||[]).filter(function(m){return m.estado==='pendente';}).length : 0;
-  var tabs=[['conhecer','📖','Conhecer'],['inicio','🏠','Início'],[S.subMM==='missas'?'missas':'musicas','🎵','Missas e músicas']];
+  var tabs=[['inicio','🏠','Início'],['conhecer','ℹ️','Conhecer'],[S.subMM==='missas'?'missas':'musicas','🎵','Missas e músicas']];
   tabs.push(['atividades','📅','Atividades'],['grupo','👥','Grupo']);
   if(S.d.pais) tabs=[['historia','📖','O grupo'],['contactos','📞','Contactos'],['atividades','📅','Atividades']];
   if(S.d.admin) tabs.push(['admin','⚙️','Admin']);
   var base = {musica:'musicas',editarMusica:'musicas',missas:'musicas',missa:'musicas',editarMissa:'musicas',meusDestaques:'grupo',quemSomos:'conhecer',estatutos:'conhecer',atividade:'atividades',editarAtividade:'atividades',perfil:'grupo',editarPerfil:'grupo',quiz:'inicio',pedidos:'inicio',sugerir:'inicio',avaliar:'inicio',nota:'inicio',completarPerfil:'inicio',completarDe:'inicio',historia:'conhecer',destaque:'grupo',cartaz:'atividades',contactos:'atividades',termo:'atividades'}[S.v] || S.v;
+  if(!S.d.pais && ['pedidos','nota','sugerir','avaliar','quiz','completarPerfil','completarDe'].indexOf(S.v)>=0) base=S.tabAnt||'inicio';
   if(S.d.pais) base={atividade:'atividades',termo:'atividades',avaliar:'atividades',nota:'historia',quemSomos:'historia'}[S.v]||S.v;
   $('#nav').innerHTML='<div class="barra'+(tabs.length>4?' seis':'')+'">'+tabs.map(function(t){
-    return '<button class="'+(base===t[0]||(base==='musicas'&&t[0]==='missas')?'on':'')+'" onclick="ir(\''+t[0]+'\')"><i>'+t[1]+'</i>'+t[2]+
+    return '<button class="'+(base===t[0]||(base==='musicas'&&t[0]==='missas')?'on':'')+'" onclick="ir(\''+t[0]+'\')" title="'+t[2]+'" aria-label="'+t[2]+'"><i>'+t[1]+'</i>'+
       (t[0]==='admin'&&pend?'<span class="badge">'+pend+'</span>':'')+(S.d.pais?((t[0]==='atividades'&&(S.d.avisos||[]).length)?'<span class="badge">'+S.d.avisos.length+'</span>':(t[0]==='historia'&&novosPed().length)?'<span class="badge">'+novosPed().length+'</span>':''):(t[0]==='inicio'&&nNotif()?'<span class="badge">'+nNotif()+'</span>':''))+'</button>';
   }).join('')+'</div>';
 }
@@ -754,7 +756,7 @@ function quizResp(k){
     .catch(function(e){ S.qz=null; erro(e); render(); });
 }
 VISTAS.quiz = function(){
-  var h=hero('', 'Quiz JAM', 'Quem sabe mais sobre a JAM?', "S.qz=null;S.qzRes=null;ir('inicio')")+'<div class="pag">', q=S.qz, z=S.qzRes;
+  var h=hero('', 'Quiz JAM', 'Quem sabe mais sobre a JAM?', "S.qz=null;S.qzRes=null;ir(S.tabAnt||'inicio')")+'<div class="pag">', q=S.qz, z=S.qzRes;
   if(q){
     var P=q.P[q.i];
     h+='<div class="cartao"><div class="mut peq">Pergunta '+(q.i+1)+' de '+q.P.length+'</div><h3 style="margin:6px 0 12px;line-height:1.4">'+esc(P.p)+'</h3>'+
@@ -1670,23 +1672,23 @@ ABAS.mais=function(){
   h+='<div class="cartao"><div class="linha entre"><h3 style="margin:0">A nossa história</h3>'+(ed!=='his'?'<button class="btn sec mini" onclick="S.maisEd=\'his\';render()">Editar</button>':'')+'</div>';
   if(ed==='his') h+='<p class="mut peq">Texto da história da JAM (fundada a 13 de maio de 2004). Todos os membros veem no Grupo.</p><textarea id="hisTxt" class="campo" style="min-height:200px">'+esc(his)+'</textarea>'+
     '<div class="btns"><button class="btn" onclick="guardaHis()">Guardar</button><button class="btn sec" onclick="S.maisEd=\'\';render()">Cancelar</button></div>';
-  else h+=his?'<p style="white-space:pre-wrap;max-height:160px;overflow:hidden;margin:10px 0 0">'+esc(his)+'</p>':'<p class="mut" style="margin:10px 0 0">Ainda sem texto.</p>';
+  else h+='<div class="mut peq" style="margin-top:4px">'+(his?'✓ Preenchido (visível em Conhecer)':'Ainda sem texto')+'</div>';
   h+='</div><div class="cartao"><div class="linha entre"><h3 style="margin:0">Estatutos da JAM</h3>'+(ed!=='est'?'<button class="btn sec mini" onclick="S.maisEd=\'est\';render()">Editar</button>':'')+'</div>';
   if(ed==='est') h+='<p class="mut peq">Cola aqui o texto dos estatutos (ou um link). Todos os membros passam a vê-los no Grupo.</p><textarea id="estTxt" class="campo" style="min-height:200px">'+esc(est)+'</textarea>'+
     '<div class="btns"><button class="btn" onclick="guardaEst()">Guardar</button><button class="btn sec" onclick="S.maisEd=\'\';render()">Cancelar</button></div>';
-  else h+=est?'<p style="white-space:pre-wrap;max-height:160px;overflow:hidden;margin:10px 0 0">'+esc(est)+'</p>':'<p class="mut" style="margin:10px 0 0">Ainda sem estatutos.</p>';
+  else h+='<div class="mut peq" style="margin-top:4px">'+(est?'✓ Preenchido (visível em Conhecer)':'Ainda sem estatutos')+'</div>';
   h+='</div><div class="cartao"><div class="linha entre"><h3 style="margin:0">Termo de responsabilidade (pais)</h3>'+(ed!=='termo'?'<button class="btn sec mini" onclick="S.maisEd=\'termo\';render()">Editar</button>':'')+'</div>';
   if(ed==='termo') h+='<p class="mut peq">Texto enviado pela presidente. Os pais veem-no nas Atividades e confirmam. Ao mudar o texto, todos voltam a confirmar.</p><textarea id="termoTxt" class="campo" style="min-height:200px">'+esc(S.d.termo||'')+'</textarea>'+
     '<div class="btns"><button class="btn" onclick="guardaTermo()">Guardar</button><button class="btn sec" onclick="S.maisEd=\'\';render()">Cancelar</button></div>';
-  else h+=S.d.termo?'<p style="white-space:pre-wrap;max-height:120px;overflow:hidden;margin:10px 0 0">'+esc(S.d.termo)+'</p>':'<p class="mut" style="margin:10px 0 0">Ainda sem termo (à espera do texto).</p>';
+  else h+='<div class="mut peq" style="margin-top:4px">'+(S.d.termo?'✓ Preenchido (os pais veem em Atividades)':'Ainda sem termo (à espera do texto)')+'</div>';
   h+='</div><div class="cartao"><div class="linha entre"><h3 style="margin:0">Momentos da missa</h3>'+(ed!=='mom'?'<button class="btn sec mini" onclick="S.maisEd=\'mom\';render()">Editar</button>':'')+'</div>';
   if(ed==='mom') h+='<p class="mut peq">Um por linha, pela ordem da missa.</p><textarea id="momTxt" class="campo" style="min-height:220px">'+esc(S.d.momentos.join('\n'))+'</textarea>'+
     '<div class="btns"><button class="btn" onclick="guardaMom()">Guardar</button><button class="btn sec" onclick="S.maisEd=\'\';render()">Cancelar</button></div>';
-  else h+='<ol style="margin:10px 0 0;padding-left:22px">'+S.d.momentos.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ol>';
+  else h+='<div class="mut peq" style="margin-top:4px">'+S.d.momentos.length+' momentos</div>';
   h+='</div><div class="cartao"><div class="linha entre"><h3 style="margin:0">Categorias das atividades</h3>'+(ed!=='cat'?'<button class="btn sec mini" onclick="S.maisEd=\'cat\';render()">Editar</button>':'')+'</div>';
   if(ed==='cat') h+='<p class="mut peq">Uma por linha.</p><textarea id="catTxt" class="campo" style="min-height:200px">'+esc(categorias().join('\n'))+'</textarea>'+
     '<div class="btns"><button class="btn" onclick="guardaCat()">Guardar</button><button class="btn sec" onclick="S.maisEd=\'\';render()">Cancelar</button></div>';
-  else h+='<p style="margin:10px 0 0">'+esc(categorias().join(' · '))+'</p>';
+  else h+='<div class="mut peq" style="margin-top:4px">'+categorias().length+' categorias</div>';
   var nQ=String(S.d.quizCfg||'').split('\n').filter(function(l){return l.split('|').length>=3;}).length;
   h+='</div><div class="cartao"><div class="linha entre"><h3 style="margin:0">Perguntas do quiz</h3>'+(ed!=='quiz'?'<button class="btn sec mini" onclick="S.maisEd=\'quiz\';render()">Editar</button>':'')+'</div>';
   if(ed==='quiz') h+='<p class="mut peq">Uma por linha: pergunta | resposta certa | errada | errada. Ex.: Onde foi a Peregrinação de 2025? | Fátima | Braga | Porto</p><textarea id="quizTxt" class="campo" style="min-height:200px">'+esc(S.d.quizCfg||'')+'</textarea>'+
@@ -2040,7 +2042,7 @@ function cartaoConfirmar(p){ var d=p.dados||{}, id=p.id, extra='';
 function resolvePed(id,acao){ var a=$('#pa_'+id), n=$('#pn_'+id), ex={ano:a?a.value:'',nota:n?n.value.trim():''};
   gravar('resolverPedido',[S.tk,id,acao,ex],function(){ S.d.porConfirmar=(S.d.porConfirmar||[]).filter(function(x){return x.id!==id;}); },function(r){ toast(acao==='recusar'?'Recusado':r&&r.estado==='aceite'&&!r.alvo?'Feito':r&&r.alvo&&/^a/.test(r.alvo)?'Atividade criada (data por marcar)':'Confirmado'); }); }
 VISTAS.pedidos=function(){
-  var h=hero('', 'Pedidos', 'O que propuseste e o que tens para confirmar', "ir('inicio')")+'<div class="pag">';
+  var h=hero('', 'Pedidos', 'O que propuseste e o que tens para confirmar', "ir(S.tabAnt||'inicio')")+'<div class="pag">';
   var C=S.d.porConfirmar||[], M=S.d.meusPedidos||[], nov={}; novosPed().forEach(function(p){ nov[p.id]=1; });
   if(C.length) h+='<h3 style="margin:14px 4px 6px">Por confirmar ('+C.length+')</h3>'+C.map(cartaoConfirmar).join('');
   h+=perfisInc()+avaliacoesDir();
@@ -2195,8 +2197,7 @@ function destaquesHtml(pid){ if(PAIS()) return ''; var eu=S.d.eu.id, dir=!!(S.d.
   var D=(S.d.destaques||[]).filter(function(d){ return !pid||(d.para||[]).indexOf(pid)>=0; });
   if(pid&&!D.length) return pid===eu?'':'<button class="btn sec larga" style="margin-top:10px" onclick="ir(\'destaque\',{para:\''+pid+'\'})">Dar um destaque</button>';
   var max=pid||S.dTodos?D.length:3;
-  var h='<div class="cartao"><div class="linha entre" style="flex-wrap:wrap;gap:6px"><h3 style="margin:0">Destaques</h3>'+(pid===eu?'':'<button class="btn mini" onclick="ir(\'destaque\''+(pid?',{para:\''+pid+'\'}':',{}')+')">'+(pid?'Destacar':'Dar um destaque')+'</button>')+'</div>';
-  if(!pid) h+='<button class="ligacao" style="padding:6px 0 2px;text-align:left" onclick="ir(\'meusDestaques\')">Os meus destaques'+(nov?' · <b>'+nov+' novo'+(nov>1?'s':'')+'</b>':'')+' ›</button>';
+  var h='<div class="cartao"><div class="linha entre" style="flex-wrap:wrap;gap:6px"><h3 style="margin:0">⭐ Destaques</h3><div style="display:flex;gap:6px">'+(pid?'':'<button class="btn sec mini" title="Os meus destaques" onclick="ir(\'meusDestaques\')">🏅 Meus'+(nov?' · '+nov:'')+'</button>')+(pid===eu?'':'<button class="btn mini" onclick="ir(\'destaque\''+(pid?',{para:\''+pid+'\'}':',{}')+')">➕ '+(pid?'Destacar':'Dar')+'</button>')+'</div></div>';
   h+=D.length?D.slice(0,max).map(function(d){ var pode=dir||d.de===eu||(d.para||[]).indexOf(eu)>=0;
     return '<div class="linha" style="align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--linha)"><span style="font-size:22px;line-height:1.2;flex:0 0 auto">'+esc(d.icone||'⭐')+'</span><div style="flex:1;min-width:0"><b style="overflow-wrap:anywhere">'+esc(nomesD(d.para))+'</b>'+
       (d.texto?'<div style="margin-top:2px;overflow-wrap:anywhere">'+esc(d.texto)+'</div>':'')+'<div class="mut peq">de '+(d.de?esc(nomeDe(d.de)||'?'):'Alguém')+' · '+esc(dataBonita(d.q))+'</div></div>'+
@@ -2248,14 +2249,14 @@ function fechaBnD(vai){ var o=$('#bnD'); if(o) o.remove(); S.d.destNovos=0; S.d.
 function meusRecHtml(){ var md=S.d.meusDest||{rec:[]}, L=md.rec||[]; if(!L.length) return '';
   return '<div class="cartao"><div class="linha entre"><h3 style="margin:0">⭐ Os meus destaques ('+L.length+')</h3><button class="btn sec mini" onclick="ir(\'meusDestaques\')">Ver</button></div>'+L.slice(0,3).map(function(x){ return '<div class="linha" style="align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--linha)"><span style="font-size:22px;line-height:1.2">'+esc(x.icone||'⭐')+'</span><div style="flex:1;min-width:0">'+(x.texto?'<div style="overflow-wrap:anywhere">'+esc(x.texto)+'</div>':'')+'<div class="mut peq">de '+(x.de?esc(nomeDe(x.de)||'?'):'Alguém')+' · '+esc(dataBonita(x.q))+'</div></div></div>'; }).join('')+'</div>'; }
 VISTAS.meusDestaques=function(){ var md=S.d.meusDest||{rec:[],dados:[]}, ab=S.mdAba||'rec', L=ab==='rec'?md.rec||[]:md.dados||[];
-  var h=hero('azul','Os meus destaques','Os que recebeste e os que deste',"ir('grupo')")+'<div class="pag"><div class="seg" style="margin-top:10px"><button class="'+(ab==='rec'?'on':'')+'" onclick="S.mdAba=\'rec\';render()">Recebidos ('+(md.rec||[]).length+')</button><button class="'+(ab==='dados'?'on':'')+'" onclick="S.mdAba=\'dados\';render()">Dados ('+(md.dados||[]).length+')</button></div>';
-  h+='<div class="cartao">'+(L.length?L.map(function(x){ var est=ab==='rec'?(x.vis==='priv'?'Só para ti':x.tirei?'Tiraste do mural':'No mural do Grupo'):(x.vis==='priv'?'Só para quem recebeu':'No mural do Grupo')+(x.anon?' · anónimo':'');
+  var h=hero('azul','Os meus destaques','O que recebeste e o que deste',"ir('grupo')")+'<div class="pag"><div class="seg" style="margin-top:10px"><button class="'+(ab==='rec'?'on':'')+'" onclick="S.mdAba=\'rec\';render()">🏅 Recebidos ('+(md.rec||[]).length+')</button><button class="'+(ab==='dados'?'on':'')+'" onclick="S.mdAba=\'dados\';render()">🎁 Dados ('+(md.dados||[]).length+')</button></div>';
+  h+=L.length?L.map(function(x){ var est=ab==='rec'?(x.vis==='priv'?'Só para ti':x.tirei?'Tirado do mural':'No mural do Grupo'):(x.vis==='priv'?'Só para quem recebeu':'No mural do Grupo')+(x.anon?' · anónimo':'');
       var quem=ab==='rec'?'de '+(x.de?esc(nomeDe(x.de)||'?'):'Alguém')+(x.outros?' · para ti e mais '+x.outros:''):'para '+esc(nomesD(x.para));
       var bt=ab==='rec'?(x.vis==='pub'&&!x.tirei?'<button class="btn sec mini" onclick="tiraDestaque(\''+x.id+'\')">Tirar do mural</button>':''):'<button class="btn sec mini" onclick="tiraDestaque(\''+x.id+'\')">Tirar da lista</button>';
-      return '<div class="linha" style="align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--linha)"><span style="font-size:24px;line-height:1.2;flex:0 0 auto">'+esc(x.icone||'⭐')+'</span><div style="flex:1;min-width:0">'+(x.texto?'<div style="overflow-wrap:anywhere">'+esc(x.texto)+'</div>':'')+
-        '<div class="mut peq" style="overflow-wrap:anywhere">'+quem+' · '+esc(dataBonita(x.q))+'</div><div class="mut peq">'+est+'</div>'+(bt?'<div style="margin-top:6px">'+bt+'</div>':'')+'</div></div>'; }).join('')
-    :'<div class="vazio">'+(ab==='rec'?'Ainda não recebeste destaques.':'Ainda não deste destaques.')+'</div>')+'</div>';
-  h+='<button class="btn larga" onclick="ir(\'destaque\',{})">Dar um destaque</button>';
+      return '<div class="dsC"><div class="dsI">'+esc(x.icone||'⭐')+'</div><div style="flex:1;min-width:0">'+(x.texto?'<div style="font-weight:600;overflow-wrap:anywhere">'+esc(x.texto)+'</div>':'<div style="font-weight:600">Destaque</div>')+
+        '<div class="mut peq" style="overflow-wrap:anywhere;margin-top:2px">'+quem+' · '+esc(dataBonita(x.q))+'</div><div style="margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="chip" style="cursor:default">'+est+'</span>'+bt+'</div></div></div>'; }).join('')
+    :'<div class="cartao"><div class="vazio">'+(ab==='rec'?'Ainda não recebeste destaques.':'Ainda não deste destaques.')+'</div></div>';
+  h+='<button class="btn larga" style="margin-top:6px" onclick="ir(\'destaque\',{})">➕ Dar um destaque</button>';
   if(S.d.destNovos) S.aposRender=function(){ S.d.destNovos=0; guarda('jam_d',JSON.stringify(S.d)); call('vistoDestaques',S.tk).catch(function(){}); renderNav(); };
   return h+'</div>'; };
 /* ---------- v29: proteção de dados ("Li e aceito") ---------- */
@@ -2307,27 +2308,30 @@ function cartoesTipo(){ var d=S.d, h='', C=d.porConfirmar||[], N=novosPed();
 function subMM(cur){ S.subMM=cur; return '<div class="subMM"><button class="'+(cur==='missas'?'on':'')+'" onclick="S.subMM=\'missas\';ir(\'missas\',{},false,true)">Missas</button><button class="'+(cur==='musicas'?'on':'')+'" onclick="S.subMM=\'musicas\';ir(\'musicas\',{},false,true)">Músicas</button></div>'; }
 
 /* ---------- v29: Quem somos ---------- */
-function qsGrelha(L){ return '<div class="qsGr">'+L.map(function(x){ return '<div class="qsIt"><span class="qsIc">'+x[0]+'</span><span>'+x[1]+'</span></div>'; }).join('')+'</div>'; }
-function qsDet(L){ return L.map(function(x){ return '<details class="qsD"><summary><span class="qsE">'+x[0]+'</span><b>'+x[1]+'</b></summary><p>'+x[2]+'</p></details>'; }).join(''); }
+var QSR=[];
+function qsGrelha(L,cols){ return '<div class="qsGr'+(cols===2?' c2':'')+'">'+L.map(function(x){ var tap=x[2]!=null, k=tap?QSR.push({e:x[0],t:x[1],x:x[2]})-1:-1;
+  return '<div class="qsIt'+(tap?' tap':'')+'"'+(tap?' role="button" tabindex="0" onclick="qsAbre('+k+')"':'')+'><span class="qsIc">'+x[0]+'</span><span>'+x[1]+'</span></div>'; }).join('')+'</div>'; }
+function qsAbre(k){ var q=QSR[k]; if(!q) return; var o=document.createElement('div'); o.id='qsM'; o.className='bnD'; o.onclick=function(ev){ if(ev.target===o) o.remove(); };
+  o.innerHTML='<div class="bnC"><div class="bnIc" style="font-size:54px">'+q.e+'</div><h2>'+esc(q.t)+'</h2><p>'+esc(q.x)+'</p><button class="btn larga" style="margin-top:14px" onclick="document.getElementById(\'qsM\').remove()">Fechar</button></div>'; document.body.appendChild(o); }
 function quemSomosHtml(perfil){
-  var est=perfil==='membro'&&S.d&&S.d.estatutos;
-  var h='<div class="cartao qsTexto"><h3>JAM Geraz do Lima</h3><p>Somos um grupo de jovens de Geraz do Lima, nascido a 13 de maio de 2004 pelas mãos do Padre César Maciel. Fazemos parte da Juventude Alegria de Maria, um movimento nacional criado em 1978, e o nosso lema é dar alegria a Nossa Senhora fazendo o bem.</p>'+
+  var est=perfil==='membro'&&S.d&&S.d.estatutos; QSR=[];
+  var h='<div class="cartao qsTexto"><h3>JAM Geraz do Lima</h3><p>Grupo de jovens de Geraz do Lima, nascido a 13 de maio de 2004 pelas mãos do Padre César Maciel. Fazemos parte da Juventude Alegria de Maria, um movimento nacional criado em 1978. O nosso lema: dar alegria a Nossa Senhora fazendo o bem.</p>'+(perfil==='membro'&&S.d&&S.d.historia?'<button class="ligacao" style="padding:0" onclick="ir(\'historia\')">Ler a história completa ›</button>':'')+
     (perfil==='membro'&&S.d&&S.d.historia?'<button class="ligacao" style="padding:0" onclick="ir(\'historia\')">Ler a história completa ›</button>':'')+'</div>'+
-    '<div class="cartao qsTexto"><h3>O que fazemos</h3>'+qsDet([
+    '<div class="cartao qsTexto"><h3>O que fazemos</h3><div class="mut peq" style="margin:-4px 0 10px">Toca num ícone para saber mais</div>'+qsGrelha([
       ['🎉','Convívios e festas','Gala de Natal, Cantar das Janeiras, férias JAM, aniversário do grupo e muito mais.'],
       ['🎸','Música','Cantamos e tocamos juntos, e ensinamos a tocar instrumentos.'],
       ['🤝','Voluntariado','Ajudamos a comunidade e colaboramos com outras associações em cultura e desporto.'],
       ['🌱','Crescer juntos','Dinâmicas de grupo e formação pessoal, e quem já passou pelo grupo ajuda os mais novos.'],
       ['⛪','Fé','Animamos a missa no primeiro sábado de cada mês e vamos à Páscoa Jovem (3 dias de retiro com jovens de todo o país) e à peregrinação a Fátima.']])+'</div>'+
-    '<div class="cartao qsTexto"><h3>O nosso símbolo</h3><div style="text-align:center;margin-bottom:6px"><img src="icon-192.png" alt="Símbolo da JAM" width="84" height="84" style="border-radius:50%"></div>'+qsDet([
-      ['🔵','O círculo azul','O céu e a luz que cada um leva aos outros.'],
-      ['🤍','O lírio branco','A pureza, o amor a Deus e o amor aos outros.'],
-      ['💛','Os estiletes amarelos','A vontade de partilhar.']])+'</div>'+
-    '<div class="cartao qsTexto"><h3>Quem pode entrar</h3><p>Juvenis a partir dos 11 anos e Jovens a partir dos 16. Junta-te a nós!</p>'+
-    (est?'<button class="btn sec larga" onclick="ir(\'estatutos\')">📜 Estatutos</button>':'<p class="mut peq" style="margin:0">Estatutos (em preparação)</p>')+'</div>';
+    '<div class="cartao qsTexto"><h3>O nosso símbolo</h3><div style="text-align:center;margin-bottom:8px"><img src="icon-192.png" alt="Símbolo da JAM" width="84" height="84" style="border-radius:50%"></div><div class="mut peq" style="margin:0 0 10px;text-align:center">Toca num ícone para saber mais</div>'+qsGrelha([
+      ['🔵','Círculo azul','O céu e a luz que cada um leva aos outros.'],
+      ['🤍','Lírio branco','A pureza, o amor a Deus e o amor aos outros.'],
+      ['💛','Estiletes amarelos','A vontade de partilhar.']])+'</div>'+
+    '<div class="cartao qsTexto"><h3>Quem pode entrar</h3><p>Juvenis a partir dos 11 anos e Jovens a partir dos 16. <b>Junta-te a nós!</b></p>'+
+    (est?'<button class="btn sec larga" onclick="ir(\'estatutos\')">📜 Estatutos</button>':'<p class="mut peq" style="margin:0">📜 Estatutos (em preparação)</p>')+'</div>';
   if(perfil==='pais') h+='<div class="cartao qsTexto"><h3>Para os pais</h3><p style="margin:0">Acompanhamos os mais novos em várias frentes: ver se está tudo bem na escola, ajudar a crescer, educar e ensinar. Há pais que já vieram falar connosco com este objetivo, e estamos sempre disponíveis para isso.</p></div>';
-  else if(perfil==='membro') h+='<div class="cartao qsTexto"><h3>Mais do que um ecrã</h3><p>Passamos o dia ligados, mas nem sempre perto de alguém. Às vezes é difícil falar do que se passa: a escola, os amigos, a pressão das redes. Aqui não precisas de fingir.</p><p>Ajuda na escola · Aprender música · Alguém para te ouvir · Amigos a sério</p><p style="margin:0"><b>Sem julgamentos. É só apareceres.</b></p></div>';
-  else h+='<div class="cartao qsTexto"><h3>Mais do que um ecrã</h3><p>Ajuda na escola · Aprender música · Alguém para te ouvir · Amigos a sério</p><p style="margin:0"><b>Sem julgamentos. É só apareceres.</b></p></div>';
+  else if(perfil==='membro') h+='<div class="cartao qsTexto"><h3>Mais do que um ecrã</h3><p>Passamos o dia ligados, mas nem sempre perto de alguém. Às vezes é difícil falar do que se passa: a escola, os amigos, a pressão das redes. Aqui não precisas de fingir.</p><p>📚 Ajuda na escola · 🎸 Aprender música · 💬 Alguém para te ouvir · 🤝 Amigos a sério</p><p style="margin:0"><b>Sem julgamentos. É só apareceres.</b></p></div>';
+  else h+='<div class="cartao qsTexto"><h3>Mais do que um ecrã</h3><p>📚 Ajuda na escola · 🎸 Aprender música · 💬 Alguém para te ouvir · 🤝 Amigos a sério</p><p style="margin:0"><b>Sem julgamentos. É só apareceres.</b></p></div>';
   return h; }
 VISTAS.quemSomos=function(){ return hero('azul','Quem somos','JAM Geraz do Lima',PAIS()?"ir('historia')":"ir('conhecer')")+'<div class="pag">'+quemSomosHtml(PAIS()?'pais':'membro')+galeriaHtml()+'</div>'; };
 

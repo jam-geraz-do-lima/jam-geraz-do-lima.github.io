@@ -851,9 +851,9 @@ function ecraConvite(de){
     var h=topo+(cv.nome?'<div class="cartao" style="text-align:center;border:2px solid var(--amarelo)"><b>'+esc(cv.nome)+'</b> convidou-te a conhecer a JAM 👋</div>':'')+quemSomosHtml('convidado');
     h+='<div class="cartao"><h3>O nosso ano</h3>'+MESES_L.map(function(m,k){ return '<div class="linha entre" style="padding:6px 0;border-bottom:1px solid var(--linha)"><span class="mut peq" style="text-transform:capitalize">'+m+'</span><b class="peq" style="text-align:right">'+esc(pr(k))+'</b></div>'; }).join('')+'</div>';
     if(p.prox) h+='<div class="cartao"><h3>📅 Próxima atividade</h3><b>'+esc(p.prox.titulo)+'</b><div class="mut peq">'+esc(dataBonita(p.prox.inicio))+(p.prox.hora?' · '+esc(p.prox.hora):'')+(p.prox.local?' · '+esc(p.prox.local):'')+'</div><div class="peq" style="margin-top:6px">Aparece! Não precisas de ser membro.</div></div>';
-    var msg=encodeURIComponent('Olá '+(cv.nome||'')+'! Vi a apresentação da JAM e gostava de saber mais.');
+    var msg=encodeURIComponent(cv.dir?('Olá! O '+(cv.nome||'')+' convidou-me para a JAM e gostava de saber mais.'):('Olá '+(cv.nome||'')+'! Vi a apresentação da JAM e gostava de saber mais.'));
     h+='<div class="cartao" style="text-align:center"><h3 style="justify-content:center">Queres saber mais?</h3>'+
-      (cv.tel?'<a class="btn larga" style="text-decoration:none;display:block;margin-bottom:10px" href="https://wa.me/351'+esc(cv.tel)+'?text='+msg+'" target="_blank">💬 Falar com '+esc(cv.nome)+' no WhatsApp</a>':'')+
+      (cv.tel?'<a class="btn larga" style="text-decoration:none;display:block;margin-bottom:10px" href="https://wa.me/351'+esc(cv.tel)+'?text='+msg+'" target="_blank">💬 Falar com '+esc(cv.dir||cv.nome)+' no WhatsApp</a>':'')+
       '<div style="display:flex;gap:8px"><a class="btn sec" style="text-decoration:none;flex:1" href="https://www.facebook.com/jamgeraz" target="_blank">👍 Facebook</a><a class="btn sec" style="text-decoration:none;flex:1" href="https://www.instagram.com/jamgerazdolima/" target="_blank">📸 Instagram</a></div></div></div></div>';
     $('#app').innerHTML=h;
   }).catch(function(e){ $('#app').innerHTML=topo+'<div class="cartao"><div class="vazio">Não foi possível carregar. '+esc(e.message||e)+'</div></div></div></div>'; });

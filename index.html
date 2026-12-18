@@ -186,7 +186,7 @@ nav button.on{background:var(--amarelo);color:var(--noite);font-weight:600}
 .entrada .ligacao{background:none;border:0;color:var(--coral);font-weight:600;cursor:pointer;padding:8px;display:block;margin:10px auto 0}
 .entrada h1{text-align:center;font-size:26px}
 .entrada .mut{text-align:center}
-.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--noite);color:#fff;border-radius:12px;padding:12px 16px;z-index:200;
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--noite);color:#fff;border-radius:12px;padding:12px 16px;z-index:10002;
   display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3);font-weight:500;max-width:92%}
 .toast button{background:var(--amarelo);color:var(--noite);border:0;border-radius:8px;padding:6px 12px;font-weight:600;cursor:pointer}
 .carrega{display:grid;place-items:center;min-height:70vh;font-family:Outfit;font-size:20px;color:var(--noite)}
@@ -806,22 +806,25 @@ VISTAS.historia = function(){
 /* ---------- v29d: Conhecer (apresentação em primeiro lugar) ---------- */
 
 /* ---------- v39: ficha Conhecer-te ---------- */
-var CN_=[['gostos','👍 O que gosto','ex.: "gosto de futebol"',1],['hobbies','🎯 Hobbies','ex.: "desenhar", "andar de bicicleta"',1],['naoGosto','👎 O que não gosto','ex.: "acordar cedo"',1],
-  ['jam','✨ O que gostava de fazer na JAM','ex.: "um passeio de núcleo", "ler ou preparar uma atividade", "ser catequista"',0],['musica','🎵 Canto ou instrumento','ex.: "gostava de cantar numa missa", "gostava de tocar piano"',0]];
+var CN_=[['gostos','👍 O que gosto','ex.: "conviver com os amigos", "ler", "fotografia"',1],['hobbies','🎯 Hobbies','ex.: "desenhar", "tocar guitarra", "fazer caminhadas"',1],['naoGosto','👎 O que não gosto','ex.: "conflitos no grupo", "atividades sem pausas", "falar em público"',1],
+  ['jam','✨ O que gostava de fazer na JAM','ex.: "um passeio de núcleo", "ler ou preparar uma atividade", "ser catequista"',0],['musica','🎵 Canto, leitura ou instrumento','ex.: "gostava de cantar numa missa", "gostava de fazer uma leitura", "gostava de tocar piano"',0]];
+var CN_VAGO_=['nada','nao sei','sei la','ns','tudo','qualquer coisa','teste','sim','nao','ok','xxx','idk','depende'];
+function cnFraco(v){ var n=String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+  return n.replace(/ /g,'').length<3 || new Set(n.replace(/ /g,'')).size<3 || CN_VAGO_.indexOf(n)>=0; }
 function conhecerObrig(){ var d=S.d; if(!d||d.pais||!d.conhecerPede||$('#privOb')||$('#cnOb')) return; abreConhecer(true); }
 function abreConhecer(obrig){ var c=S.d.conhecer||{}, o=document.createElement('div'); o.id='cnOb';
   o.style.cssText='position:fixed;inset:0;z-index:9997;background:var(--petroleo);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto';
   o.innerHTML='<div class="cartao" style="max-width:460px;width:100%;margin:auto 0"><h3 style="margin:0 0 6px">🙂 Conhecer-te</h3>'+
     '<div class="peq" style="background:#FFF8DC;border-radius:10px;padding:10px;line-height:1.45">Responde com calma e com sinceridade. Serve para a direção preparar coisas de que vais gostar. Podes mudar as respostas quando quiseres, no teu perfil.</div>'+
     CN_.map(function(k){ return '<div class="cnCampo"><label for="cn_'+k[0]+'">'+k[1]+(k[3]?' *':' <span class="mut" style="font-weight:400">(opcional)</span>')+'</label><div class="mut">'+esc(k[2])+'</div><input id="cn_'+k[0]+'" class="campo" maxlength="200" value="'+esc(c[k[0]]||'')+'"></div>'; }).join('')+
-    '<button class="btn larga" id="cnBt" style="margin-top:14px" onclick="gravaConhecer()">Guardar</button>'+(obrig?'':'<button class="ligacao" style="display:block;margin:8px auto 0" onclick="var o=$(\'#cnOb\');if(o)o.remove()">Cancelar</button>')+'</div>';
+    '<div id="cnErr" style="display:none;margin-top:12px;background:#FDECEC;color:#B42318;border-radius:10px;padding:10px;font-weight:600" class="peq"></div><button class="btn larga" id="cnBt" style="margin-top:14px" onclick="gravaConhecer()">Guardar</button>'+(obrig?'':'<button class="ligacao" style="display:block;margin:8px auto 0" onclick="var o=$(\'#cnOb\');if(o)o.remove()">Cancelar</button>')+'</div>';
   document.body.appendChild(o); }
 function gravaConhecer(){ var d={}, falta='';
-  CN_.forEach(function(k){ var v=(($('#cn_'+k[0])||{}).value||'').trim(); d[k[0]]=v; if(k[3]&&v.length<2&&!falta) falta=k[1].replace(/^\S+\s/,''); });
-  if(falta) return toast('Preenche: '+falta+'.');
-  var b=$('#cnBt'); if(b) b.disabled=true;
-  call('guardarConhecer',S.tk,d).then(function(r){ S.d.conhecer=r; S.d.conhecerPede=false; guarda('jam_d',JSON.stringify(S.d)); var o=$('#cnOb'); if(o) o.remove(); toast('Obrigado!'); render(); })
-    .catch(function(e){ if(b) b.disabled=false; erro(e); }); }
+  CN_.forEach(function(k){ var v=(($('#cn_'+k[0])||{}).value||'').trim(); d[k[0]]=v; if(!falta&&(k[3]||v)&&cnFraco(v)) falta=k[1].replace(/^\S+\s/,''); });
+  var er=$('#cnErr'); if(falta){ if(er){ er.textContent='Responde a sério em: '+falta+'.'; er.style.display='block'; } return; }
+  var b=$('#cnBt'); if(b){ b.disabled=true; b.textContent='A guardar…'; } if(er) er.style.display='none';
+  call('guardarConhecer',S.tk,d).then(function(r){ S.d.conhecer=r; S.d.conhecerPede=false; guarda('jam_d',JSON.stringify(S.d)); var o=$('#cnOb'); if(o) o.remove(); toast('Guardado. Obrigado!'); render(); })
+    .catch(function(e){ if(b){ b.disabled=false; b.textContent='Guardar'; } if(er){ er.textContent=(e&&e.message)||String(e); er.style.display='block'; } }); }
 function cnAlterado(c){ var m=String(c&&c.mudou||''); if(!m) return ''; var q=m.split('|'); return (q[0]||'').slice(0,10)>=somaDiasL(-14)?(q[1]||'alterado'):''; }
 function somaDiasL(n){ var x=new Date(); x.setDate(x.getDate()+n); return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2); }
 function cnLinhas(c){ return CN_.filter(function(k){ return String(c[k[0]]||'').trim(); }).map(function(k){ return '<div style="padding:6px 0;border-top:1px solid var(--linha)"><div class="mut peq">'+k[1]+'</div><div style="overflow-wrap:anywhere">'+esc(c[k[0]])+'</div></div>'; }).join(''); }
@@ -851,7 +854,7 @@ function ecraConvite(de){
     var msg=encodeURIComponent('Olá '+(cv.nome||'')+'! Vi a apresentação da JAM e gostava de saber mais.');
     h+='<div class="cartao" style="text-align:center"><h3 style="justify-content:center">Queres saber mais?</h3>'+
       (cv.tel?'<a class="btn larga" style="text-decoration:none;display:block;margin-bottom:10px" href="https://wa.me/351'+esc(cv.tel)+'?text='+msg+'" target="_blank">💬 Falar com '+esc(cv.nome)+' no WhatsApp</a>':'')+
-      '<a class="btn sec larga" style="text-decoration:none;display:block" href="https://www.facebook.com/jamgeraz" target="_blank">👍 Seguir no Facebook</a></div></div></div>';
+      '<div style="display:flex;gap:8px"><a class="btn sec" style="text-decoration:none;flex:1" href="https://www.facebook.com/jamgeraz" target="_blank">👍 Facebook</a><a class="btn sec" style="text-decoration:none;flex:1" href="https://www.instagram.com/jamgerazdolima/" target="_blank">📸 Instagram</a></div></div></div></div>';
     $('#app').innerHTML=h;
   }).catch(function(e){ $('#app').innerHTML=topo+'<div class="cartao"><div class="vazio">Não foi possível carregar. '+esc(e.message||e)+'</div></div></div></div>'; });
 }

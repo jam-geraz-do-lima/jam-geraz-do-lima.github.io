@@ -17,7 +17,7 @@
 /* v21: a app vive no GitHub Pages; os dados vêm do Apps Script (ponte doPost). */
 var SERVIDOR='https://script.google.com/macros/s/AKfycbw5pIuGsJJy74etyGGeQ8ZEbnNnrzXMqcheNfIDgrgjs1cNWyF_SjPvf55bLGii1u8/exec';
 (function(){
-  var LEITURAS=['versao','entrar','sair','carregar','textoMusica','letras','lerRegisto','foto','fotoDaLetra','publico','quizNovo','quizRanking','nomesPreview','lerFotoLetra','fotoHist','pedirPais','galeria','vistoDestaques','vistoPedidos','fotoMomento','aquece','enviarFotoMomento','tirarFotoMomento'];
+  var LEITURAS=['versao','entrar','sair','carregar','textoMusica','letras','lerRegisto','foto','fotoDaLetra','publico','quizNovo','quizRanking','nomesPreview','lerFotoLetra','fotoHist','pedirPais','galeria','vistoDestaques','vistoPedidos','fotoMomento','aquece','enviarFotoMomento','tirarFotoMomento','videoIniciar','videoParte','testeVideo'];
   function chama(fn,args,ok,falha){
     var tenta=function(n){
       var rec=LEITURAS.indexOf(fn)<0&&typeof args[0]==='string'&&!!args[0], vM=(rec&&window.S&&S.d&&S.d.vM&&(S.d.musicas||[]).length&&S.d.vM)||'';
@@ -78,7 +78,7 @@ a{color:var(--coral)}
 .hero.azul{background:linear-gradient(135deg,var(--noite) 0%,var(--petroleo) 60%,#1E5BD8 120%)}
 .hero.roxo{background:linear-gradient(135deg,#0B1F3A 0%,#1A3478 60%,#2F5FD0 120%)}
 .hero:after,.hero:before{pointer-events:none}
-.hero .marca,.hero h1,.hero .sub,.hero .voltar{position:relative;z-index:1}
+.hero .marca,.hero h1,.hero .sub,.hero .voltar,.hero .hrow{position:relative;z-index:1}
 .hero:after{content:"";position:absolute;right:-50px;top:-50px;width:170px;height:170px;border-radius:50%;background:rgba(255,198,41,.18)}
 .hero:before{content:"";position:absolute;right:60px;bottom:-70px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.06)}
 .hero h1{font-size:27px;line-height:1.15}
@@ -99,7 +99,7 @@ a{color:var(--coral)}
 .pGr .qsIt{cursor:pointer}
 .marca{display:flex;align-items:center;gap:10px;font-family:Outfit;font-weight:600;font-size:15px;margin-bottom:16px;letter-spacing:.3px}
 .logo{width:36px;height:36px;border-radius:50%;display:block;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
-.quizTop{position:absolute;right:14px;bottom:10px;z-index:2;background:var(--amarelo);border:0;color:var(--noite);border-radius:999px;padding:7px 14px;font-weight:600;font-size:13px;line-height:1.2;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}.hero.cj{padding-bottom:50px}.sair{margin-left:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:5px 12px;font-weight:500;font-size:13px;cursor:pointer}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.hrow h1{margin:0;flex:1;min-width:0}.quizTop{flex:0 0 auto;background:var(--amarelo);border:0;color:var(--noite);border-radius:999px;padding:7px 14px;font-weight:600;font-size:13px;line-height:1.2;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}.sair{margin-left:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:5px 12px;font-weight:500;font-size:13px;cursor:pointer}
 .cartao{background:var(--cartao);border-radius:var(--raio);box-shadow:var(--sombra);padding:16px;margin:14px 0;border:1px solid #EDF1F7}
 .cartao h3{font-size:17px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
 .vazio{color:var(--suave);text-align:center;padding:22px 8px}
@@ -627,7 +627,7 @@ function hero(cls, titulo, sub, voltar, extra){
   return '<div class="hero '+(cls||'')+(S.d&&!S.d.pais&&S.v!=='quiz'?' cj':'')+'"><div class="marca"><img class="logo" src="'+LOGO+'" alt="">JAM · Geraz do Lima'+
    '<button class="sair" onclick="sairTudo()">Sair</button></div>'+
    (voltar?'<button class="voltar" onclick="atras(function(){'+voltar.replace(/"/g,'&quot;')+'})">← Voltar</button>':'')+
-   '<h1>'+titulo+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+(extra||'')+(S.d&&!S.d.pais&&S.v!=='quiz'?'<button class="quizTop" onclick="ir(\'quiz\')" title="Jogar o quiz da JAM" aria-label="Jogar o quiz da JAM">🎮 Jogar</button>':'')+'</div>';
+   (S.d&&!S.d.pais&&S.v!=='quiz'?'<div class="hrow"><h1>'+titulo+'</h1><button class="quizTop" onclick="ir(\'quiz\')" title="Jogar o quiz da JAM" aria-label="Jogar o quiz da JAM">🎮 Jogar</button></div>':'<h1>'+titulo+'</h1>')+(sub?'<div class="sub">'+sub+'</div>':'')+(extra||'')+'</div>';
 }
 function tags(lista){ return (lista||[]).map(function(m){ return '<span class="tag" style="background:'+cor(m)+'">'+ico(m)+' '+esc(m)+'</span>'; }).join(''); }
 function frescura(m){
@@ -1534,9 +1534,9 @@ function apaga(tipo,id){
 /* ---------- Admin ---------- */
 VISTAS.admin = function(){
   if(!S.d.admin) return VISTAS.inicio();
-  var d=S.d, AL={stats:'resumo',pedidos:'pessoas',membros:'pessoas',lixo:'ferr',mais:'conteudos'}, aba=S.aba||'resumo'; aba=AL[aba]||aba; if(!ABAS[aba]) aba='resumo';
+  var d=S.d, AL={stats:'resumo',pedidos:'pessoas',membros:'pessoas',falta:'pessoas',lixo:'ferr',mais:'conteudos'}, aba=S.aba||'resumo'; aba=AL[aba]||aba; if(!ABAS[aba]) aba='resumo';
   var pend=d.membros.filter(function(m){return m.estado==='pendente';}), nF=faltaLista().length;
-  var abas=[['resumo','📊 Resumo'],['pessoas','👥 Pessoas'+(pend.length?' ('+pend.length+')':'')],['falta','⚠️ Em falta'+(nF?' ('+nF+')':'')],['conteudos','📝 Textos'],['ferr','🛠 Ferramentas']];
+  var abas=[['resumo','📊 Resumo'],['pessoas','👥 Pessoas'+(pend.length+nF?' ('+(pend.length+nF)+')':'')],['conteudos','📝 Textos'],['ferr','🛠 Ferramentas']];
   var h=hero('', 'Admin ', 'Só os admins veem esta área ');
   h+='<div class="pag"><div class="seg">'+abas.map(function(a){return '<button class="'+(aba===a[0]?'on':'')+'" onclick="S.aba=\''+a[0]+'\';render()">'+a[1]+'</button>';}).join('')+'</div>';
   h+=ABAS[aba]();
@@ -1659,10 +1659,11 @@ ABAS.faltaMus=function(){
 function maisPartes(){ var h=ABAS.mais(), a=h.indexOf('<div class="cartao"><h3>Últimas alterações</h3>'), b=h.indexOf('<div class="cartao"><div class="linha entre"><h3 style="margin:0">A nossa história'), c=h.indexOf('<div class="cartao"><h3 style="margin:0 0 4px">Ficheiros de acordes');
   if(a<0||b<0||c<0) return [h,'','','']; return [h.slice(0,a),h.slice(a,b),h.slice(b,c),h.slice(c)]; }
 ABAS.resumo=function(){ return avaliacoesDir()+ABAS.stats(); };
-ABAS.pessoas=function(){ return maisPartes()[0]+'<h3 style="margin:12px 4px 4px">Pedidos de acesso</h3>'+ABAS.pedidos()+'<h3 style="margin:16px 4px 4px">Membros</h3>'+ABAS.membros(); };
+ABAS.pessoas=function(){ return maisPartes()[0]+'<h3 style="margin:12px 4px 4px">Pedidos de acesso</h3>'+ABAS.pedidos()+ABAS.falta()+'<h3 style="margin:16px 4px 4px">Membros</h3>'+ABAS.membros(); };
 ABAS.conteudos=function(){ return maisPartes()[2]; };
 ABAS.ferr=function(){ var p=maisPartes(), nl=(S.d.lixo||[]).length;
-  return p[1]+p[3]+'<details class="cartao"><summary style="cursor:pointer;font-weight:700;font-size:17px">🗑 Lixo'+(nl?' <span class="mut peq" style="font-weight:500">('+nl+')</span>':'')+'</summary><div class="mut peq" style="margin:6px 0">O que foi apagado fica aqui para o poderes repor.</div>'+ABAS.lixo()+'</details>'; };
+  var nM=(S.d.musicas||[]).filter(function(m){return !m.temTexto;}).length;
+  return p[1]+p[3]+'<details class="cartao"><summary style="cursor:pointer;font-weight:700;font-size:17px">Músicas sem letra <span class="mut peq" style="font-weight:500">('+nM+')</span></summary>'+ABAS.faltaMus()+'</details><details class="cartao"><summary style="cursor:pointer;font-weight:700;font-size:17px">🗑 Lixo'+(nl?' <span class="mut peq" style="font-weight:500">('+nl+')</span>':'')+'</summary><div class="mut peq" style="margin:6px 0">O que foi apagado fica aqui para o poderes repor.</div>'+ABAS.lixo()+'</details>'; };
 function waFalta(x,txt){
   var g=(S.d.grupoLista||[]).filter(function(m){ return m.id===x.id; })[0]||(S.d.membros||[]).filter(function(m){ return m.id===x.id; })[0]||{}, ee=g.menor&&String(g.eeTel||'').replace(/\D/g,'').length>=9;
   var t=String(ee?g.eeTel:g.telefone||'').replace(/\D/g,''); if(t.length===12&&t.indexOf('351')===0) t=t.slice(3);
@@ -1673,20 +1674,29 @@ function faltaLista(){ var M={}, ord=[], P=function(id,nome){ if(!M[id]){ M[id]=
   (S.d.incompletos||[]).forEach(function(x){ P(x.id,nomeInc(x)).perf=x.falta||[]; });
   (S.d.privFalta||[]).forEach(function(x){ P(x.id,x.nome).priv=x.motivo||'Ainda não aceitou'; });
   return ord.map(function(id){ return M[id]; }).filter(function(x){ return !/teste/i.test(x.nome); }).sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt'); }); }
-ABAS.falta=function(){ var L=faltaLista(), h='', vazios=[];
-  if(!S.d.estatutos) vazios.push('Estatutos'); if(!S.d.termo) vazios.push('Termo de responsabilidade');
-  h+='<div class="cartao"><h3>Por pessoa</h3><div class="mut peq" style="margin:-4px 0 4px">Tudo o que falta a cada pessoa, no mesmo sítio. "Pedir por WhatsApp" abre a mensagem pronta; só envias se quiseres.</div>'+
-    (L.length?L.map(function(x){ var it=[], tx=[];
-      if(x.perf&&x.perf.length){ it.push('📋 Perfil: '+faltaTxt(x.perf)); tx.push('completar o perfil ('+faltaTxt(x.perf)+')'); }
-      if(x.priv){ it.push('🔒 Proteção de dados: '+x.priv.charAt(0).toLowerCase()+x.priv.slice(1)); tx.push('aceitar a proteção de dados'); }
-      var w=waFalta(x,tx.join(' e ')), dp=diasPed(x.id);
-      return '<div style="padding:10px 0;border-top:1px solid var(--linha)"><b>'+esc(x.nome)+'</b>'+it.map(function(t){ return '<div class="mut peq">'+esc(t)+'</div>'; }).join('')+(dp?'<div class="mut peq">'+dp+'</div>':'')+
+ABAS.falta=function(){ var L=faltaLista(), h='';
+  var linhas=L.map(function(x){ var it=[], tx=[];
+    if(x.perf&&x.perf.length){ it.push('📋 Perfil: '+faltaTxt(x.perf)); tx.push('completar o perfil ('+faltaTxt(x.perf)+')'); }
+    if(x.priv){ it.push('🔒 Proteção de dados: '+x.priv.charAt(0).toLowerCase()+x.priv.slice(1)); tx.push('aceitar a proteção de dados'); }
+    return {x:x,it:it,w:waFalta(x,tx.join(' e ')),dp:diasPed(x.id)}; });
+  var nW=linhas.filter(function(l){return l.w;}).length;
+  h+='<div class="cartao"><div class="linha entre" style="flex-wrap:wrap;gap:6px"><h3 style="margin:0">Em falta, por pessoa'+(L.length?' ('+L.length+')':'')+'</h3>'+(nW>1?'<button class="btn mini" onclick="faltaTodos()">Pedir a todos ('+nW+')</button>':'')+'</div>'+
+    '<div class="mut peq" style="margin:4px 0 4px">Cada pessoa recebe só a sua mensagem, com o que lhe falta. Pedes a uma ou a todos, um a um: abre o WhatsApp e só envias se quiseres.</div>'+
+    (L.length?linhas.map(function(l){ var x=l.x;
+      return '<div style="padding:10px 0;border-top:1px solid var(--linha)"><b>'+esc(x.nome)+'</b>'+l.it.map(function(t){ return '<div class="mut peq">'+esc(t)+'</div>'; }).join('')+(l.dp?'<div class="mut peq">'+l.dp+'</div>':'')+
         '<div class="btns" style="margin-top:6px">'+(x.perf&&x.perf.length?'<button class="btn mini" onclick="ir(\'completarDe\',{id:\''+x.id+'\'})">Preencher perfil</button>':'')+
-        (w?'<a class="btn mini sec" style="text-decoration:none" href="'+esc(w)+'" target="_blank" rel="noopener" onclick="guarda(\'jam_pinc_'+x.id+'\',String(Date.now()));setTimeout(render,300)">'+(dp?'Pedir outra vez':'Pedir por WhatsApp')+'</a>':'<span class="mut peq">Sem contacto para pedir</span>')+'</div></div>'; }).join(''):'<div class="vazio">Ninguém tem nada em falta.</div>')+'</div>';
-  if(vazios.length) h+='<div class="cartao"><h3>Textos por preencher</h3><div class="peq">'+vazios.map(esc).join(' · ')+'</div><button class="ligacao" style="padding:6px 0" onclick="S.aba=\'conteudos\';render()">Ir para Textos ›</button></div>';
-  var nM=(S.d.musicas||[]).filter(function(m){return !m.temTexto;}).length;
-  h+='<details class="cartao"><summary style="cursor:pointer;font-weight:700;font-size:17px">🎵 Músicas sem letra <span class="mut peq" style="font-weight:500">('+nM+')</span></summary>'+ABAS.faltaMus()+'</details>';
+        (l.w?'<a class="btn mini sec" style="text-decoration:none" href="'+esc(l.w)+'" target="_blank" rel="noopener" onclick="guarda(\'jam_pinc_'+x.id+'\',String(Date.now()));setTimeout(render,300)">'+(l.dp?'Pedir outra vez':'Pedir por WhatsApp')+'</a>':'<span class="mut peq">Sem contacto para pedir</span>')+'</div></div>'; }).join(''):'<div class="vazio">Ninguém tem nada em falta.</div>')+'</div>';
   return h; };
+/* v33: pedir a todos, um a um (cada pessoa com a sua mensagem; abre o WhatsApp e so envias se quiseres) */
+function faltaTodos(){ var Q=[]; faltaLista().forEach(function(x){ var tx=[]; if(x.perf&&x.perf.length) tx.push('completar o perfil ('+faltaTxt(x.perf)+')'); if(x.priv) tx.push('aceitar a proteção de dados'); var w=waFalta(x,tx.join(' e ')); if(w) Q.push({id:x.id,nome:x.nome,w:w,t:tx.join(' e ')}); });
+  if(!Q.length) return toast('Ninguém com contacto para pedir.'); S.fq={Q:Q,i:0}; faltaFila(); }
+function faltaFila(){ var o=$('#fqM'); if(o) o.remove(); var F=S.fq; if(!F) return; if(F.i>=F.Q.length){ S.fq=null; toast('Pedidos feitos. Obrigado!'); render(); return; }
+  var q=F.Q[F.i]; o=document.createElement('div'); o.id='fqM'; o.className='bnD';
+  o.innerHTML='<div class="bnC"><div class="mut peq">Pessoa '+(F.i+1)+' de '+F.Q.length+'</div><h2 style="margin:6px 0">'+esc(q.nome)+'</h2><p style="margin:0 0 12px">Falta: '+esc(q.t)+'</p>'+
+    '<a class="btn larga" style="text-decoration:none;display:block" href="'+esc(q.w)+'" target="_blank" rel="noopener" onclick="guarda(\'jam_pinc_'+q.id+'\',String(Date.now()));S.fq.i++;setTimeout(faltaFila,400)">Abrir WhatsApp</a>'+
+    '<div class="btns" style="margin-top:10px;justify-content:center"><button class="btn sec" onclick="S.fq.i++;faltaFila()">Saltar</button><button class="btn sec" onclick="faltaFecha()">Parar</button></div></div>';
+  document.body.appendChild(o); }
+function faltaFecha(){ var o=$('#fqM'); if(o) o.remove(); S.fq=null; render(); }
 function verNomes(){ var b=$('#nomesBox'); b.innerHTML='<p class="mut peq">A verificar…</p>';
   call('nomesPreview',S.tk).then(function(l){
     if(!l.length){ b.innerHTML='<p class="mut peq">Está tudo no formato certo.</p>'; return; }
@@ -1859,8 +1869,7 @@ VISTAS.perfil = function(){
   if(pode) h+='<div class="btns"><button class="btn sec mini" onclick="escolheFoto('+id+')">'+(p.temFoto?'Mudar foto':'Pôr foto')+'</button>'+
     (p.temFoto?'<button class="btn perigo mini" onclick="tiraFoto('+id+')">Tirar foto</button>':'')+
     '<button class="btn sec mini" onclick="ir(\'editarPerfil\',{id:'+id+'})">Editar dados</button></div>';
-  if(eu) h+=segurancaHtml();
-  h+=(p.id===S.d.eu.id?meusRecHtml()+destaquesHtml(null):destaquesHtml(p.id));
+  h+=(p.id===S.d.eu.id?destPerfilHtml():destaquesHtml(p.id));
   // percurso
   var ms=marcosDe(p.id), naoAp=marcosNaoAplicaveis(p.id);
   var propM=eu?(S.d.meusPedidos||[]).filter(function(q){return q.tipo==='marco'&&q.estado==='pendente';}):(S.d.porConfirmar||[]).filter(function(q){return q.tipo==='marco'&&q.membroId===p.id;});
@@ -1923,6 +1932,7 @@ VISTAS.perfil = function(){
         (!priv.eeNome&&!priv.eeTel?'<div class="vazio">Por preencher.</div>':'')+'</div>';
     }
   }
+  if(eu) h+=segurancaHtml();
   if(p.temFoto) S.aposRender=function(){
     var pid=p.id; S.fotos=S.fotos||{};
     (S.fotos[pid]?Promise.resolve(S.fotos[pid]):call('foto',S.tk,pid)).then(function(b){
@@ -2280,10 +2290,24 @@ function bannerDestaque(){ var L=S.d&&S.d.destNovosL; if(!L||!L.length||S.bnDest
   o.innerHTML='<div class="bnC"><div class="bnEstrela">⭐</div><h2>'+(n>1?'Recebeste '+n+' destaques!':'Recebeste um destaque!')+'</h2><div class="bnIc">'+esc(d.icone||'⭐')+'</div>'+(d.texto?'<p>'+esc(d.texto)+'</p>':'')+'<div class="mut peq">de '+(d.de?esc(nomeDe(d.de)||'?'):'Alguém')+(n>1?' e mais '+(n-1):'')+'</div><button class="btn amar larga" style="margin-top:14px" onclick="fechaBnD(true)">Ver nos meus destaques</button><button class="ligacao" style="display:block;margin:10px auto 0" onclick="fechaBnD()">Fechar</button></div>';
   document.body.appendChild(o); try{ if(navigator.vibrate) navigator.vibrate([70,40,70]); }catch(e){} }
 function fechaBnD(vai){ var o=$('#bnD'); if(o) o.remove(); S.d.destNovos=0; S.d.destNovosL=[]; guarda('jam_d',JSON.stringify(S.d)); call('vistoDestaques',S.tk).catch(function(){}); renderNav(); if(vai) ir('meusDestaques'); }
+function destPerfilHtml(){ if(PAIS()) return ''; var eu=S.d.eu.id, dir=!!(S.d.direcao||ED()), md=S.d.meusDest||{rec:[]}, R=md.rec||[], ab=S.dpAba||'meus', nov=S.d.destNovos||0;
+  var it=function(ic,tx,quem,x){ return '<div class="linha" style="align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--linha)"><span style="font-size:22px;line-height:1.2;flex:0 0 auto">'+esc(ic||'⭐')+'</span><div style="flex:1;min-width:0">'+(tx?'<div style="overflow-wrap:anywhere">'+esc(tx)+'</div>':'')+'<div class="mut peq">'+quem+'</div></div>'+(x||'')+'</div>'; };
+  var h='<div class="cartao"><div class="linha entre" style="flex-wrap:wrap;gap:6px"><h3 style="margin:0">⭐ Destaques</h3><button class="btn mini" onclick="ir(\'destaque\',{})">➕ Dar</button></div>'+
+    '<div class="seg" style="margin-top:8px"><button class="'+(ab==='meus'?'on':'')+'" onclick="S.dpAba=\'meus\';render()">Os meus ('+R.length+(nov?' · '+nov+' novo'+(nov>1?'s':''):'')+')</button><button class="'+(ab==='grupo'?'on':'')+'" onclick="S.dpAba=\'grupo\';render()">Do grupo</button></div>';
+  if(ab==='meus'){
+    h+=R.length?R.slice(0,5).map(function(x){ return it(x.icone,x.texto,'de '+(x.de?esc(nomeDe(x.de)||'?'):'Alguém')+' · '+esc(dataBonita(x.q))); }).join(''):'<div class="vazio">Ainda não recebeste destaques.</div>';
+    h+='<button class="ligacao" style="padding:8px 0 0" onclick="ir(\'meusDestaques\')">'+(R.length>5?'Ver todos e ':'Ver ')+'os que dei ›</button>';
+  } else {
+    var D=S.d.destaques||[], max=S.dTodos?D.length:3;
+    h+=D.length?D.slice(0,max).map(function(d){ var pode=dir||d.de===eu||(d.para||[]).indexOf(eu)>=0;
+      return it(d.icone,d.texto,'<b>'+esc(nomesD(d.para))+'</b> · de '+(d.de?esc(nomeDe(d.de)||'?'):'Alguém')+' · '+esc(dataBonita(d.q)),pode?'<button class="x" title="Retirar" onclick="tiraDestaque(\''+d.id+'\')">✕</button>':''); }).join(''):'<div class="vazio">Ainda não há destaques partilhados com o grupo.</div>';
+    if(D.length>max) h+='<button class="chip" style="margin-top:6px" onclick="S.dTodos=true;render()">Ver todos ('+D.length+')</button>';
+  }
+  return h+'</div>'; }
 function meusRecHtml(){ var md=S.d.meusDest||{rec:[]}, L=md.rec||[]; if(!L.length) return '';
   return '<div class="cartao"><div class="linha entre"><h3 style="margin:0">⭐ Os meus destaques ('+L.length+')</h3><button class="btn sec mini" onclick="ir(\'meusDestaques\')">Ver</button></div>'+L.slice(0,3).map(function(x){ return '<div class="linha" style="align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--linha)"><span style="font-size:22px;line-height:1.2">'+esc(x.icone||'⭐')+'</span><div style="flex:1;min-width:0">'+(x.texto?'<div style="overflow-wrap:anywhere">'+esc(x.texto)+'</div>':'')+'<div class="mut peq">de '+(x.de?esc(nomeDe(x.de)||'?'):'Alguém')+' · '+esc(dataBonita(x.q))+'</div></div></div>'; }).join('')+'</div>'; }
 VISTAS.meusDestaques=function(){ var md=S.d.meusDest||{rec:[],dados:[]}, ab=S.mdAba||'rec', L=ab==='rec'?md.rec||[]:md.dados||[];
-  var h=hero('azul','Os meus destaques','O que recebeste e o que deste',"ir('grupo')")+'<div class="pag"><div class="seg" style="margin-top:10px"><button class="'+(ab==='rec'?'on':'')+'" onclick="S.mdAba=\'rec\';render()">🏅 Recebidos ('+(md.rec||[]).length+')</button><button class="'+(ab==='dados'?'on':'')+'" onclick="S.mdAba=\'dados\';render()">🎁 Dados ('+(md.dados||[]).length+')</button></div>';
+  var h=hero('azul','Os meus destaques','O que recebeste e o que deste',"ir('perfil',{id:"+S.d.eu.id+"})")+'<div class="pag"><div class="seg" style="margin-top:10px"><button class="'+(ab==='rec'?'on':'')+'" onclick="S.mdAba=\'rec\';render()">🏅 Recebidos ('+(md.rec||[]).length+')</button><button class="'+(ab==='dados'?'on':'')+'" onclick="S.mdAba=\'dados\';render()">🎁 Dados ('+(md.dados||[]).length+')</button></div>';
   h+=L.length?L.map(function(x){ var est=ab==='rec'?(x.vis==='priv'?'Só para ti':x.tirei?'Tirado do mural':'No mural do Grupo'):(x.vis==='priv'?'Só para quem recebeu':'No mural do Grupo')+(x.anon?' · anónimo':'');
       var quem=ab==='rec'?'de '+(x.de?esc(nomeDe(x.de)||'?'):'Alguém')+(x.outros?' · para ti e mais '+x.outros:''):'para '+esc(nomesD(x.para));
       var bt=ab==='rec'?(x.vis==='pub'&&!x.tirei?'<button class="btn sec mini" onclick="tiraDestaque(\''+x.id+'\')">Tirar do mural</button>':''):'<button class="btn sec mini" onclick="tiraDestaque(\''+x.id+'\')">Tirar da lista</button>';
@@ -2377,9 +2401,9 @@ function galeriaCorpo(){ var G=S.gal; if(!G){ try{ G=S.gal=JSON.parse(le('jam_ga
   if(!G) return h+'<div class="vazio">A carregar…</div></div>';
   var hj=S.d?S.d.hoje:hojeLocal(), vem=G.filter(function(x){return x.data>=hj;}).sort(function(a,b){return a.data<b.data?-1:1;}), ja=G.filter(function(x){return x.data<hj;});
   if(!G.length) return h+'<div class="vazio">Em breve, fotos dos nossos momentos.</div></div>';
-  var cart=function(x){ var n=Math.max((x.f||[]).length,x.mini?1:0);
+  var cart=function(x){ var n=Math.max((x.f||[]).length,x.mini?1:0), hv=(x.f||[]).some(function(v){return v.indexOf('v~')===0;});
     return '<div class="mmC" role="button" tabindex="0" onclick="vzAbre(\''+x.id+'\',0)">'+(x.mini?'<img src="data:image/jpeg;base64,'+x.mini+'" alt="" loading="lazy">':'<div class="semFoto">📷</div>')+
-      (n>1?'<span class="mmN">📷 '+n+'</span>':'')+(podeGal()?'<button class="mmE" onclick="event.stopPropagation();ir(\'momento\',{id:\''+x.id+'\'})">Editar</button>':'')+
+      ((n>1||hv)?'<span class="mmN">'+(hv?'▶ ':'📷 ')+n+'</span>':'')+(podeGal()?'<button class="mmE" onclick="event.stopPropagation();ir(\'momento\',{id:\''+x.id+'\'})">Editar</button>':'')+
       '<div class="mmT"><b>'+esc(x.titulo)+'</b><span>'+esc(dataBonita(x.data))+'</span></div></div>'; };
   if(vem.length) h+='<h4 style="margin:12px 0 8px">Vem aí</h4><div class="mmG">'+vem.map(cart).join('')+'</div>';
   if(ja.length) h+='<h4 style="margin:14px 0 8px">Já fizemos</h4><div class="mmG">'+ja.map(cart).join('')+'</div>';
@@ -2393,13 +2417,16 @@ function vzAbre(id,i){ var x=(S.gal||[]).filter(function(g){return g.id===id;})[
   var o=document.createElement('div'); o.id='vzM'; o.className='vzM';
   o.innerHTML='<div class="vzTop"><span id="vzC"></span><button class="vzX" onclick="vzFecha()" aria-label="Fechar">✕</button></div><div class="vzImg"><img id="vzI" alt=""><div class="vzCarr" id="vzL">A abrir…</div></div>'+
     '<button class="vzS vzE" onclick="vzMuda(-1)" aria-label="Anterior">‹</button><button class="vzS vzD" onclick="vzMuda(1)" aria-label="Seguinte">›</button>'+
-    '<div class="vzBase"><b>'+esc(x.titulo)+'</b><div>'+esc(dataBonita(x.data))+'</div>'+(podeGal()&&S.tk?'<button class="vzDel" onclick="vzTira()">🗑 Apagar esta foto</button>':'')+'</div>';
+    '<div class="vzBase"><b>'+esc(x.titulo)+'</b><div>'+esc(dataBonita(x.data))+'</div>'+(podeGal()&&S.tk?'<button class="vzDel" onclick="vzTira()">🗑 Apagar este item</button>':'')+'</div>';
   var tx=0; o.addEventListener('touchstart',function(e){ tx=e.touches[0].clientX; },{passive:true});
   o.addEventListener('touchend',function(e){ var dx=e.changedTouches[0].clientX-tx; if(Math.abs(dx)>50) vzMuda(dx<0?1:-1); },{passive:true});
   document.body.appendChild(o); document.body.style.overflow='hidden'; vzMostra(); }
 function vzFecha(){ var o=$('#vzM'); if(o) o.remove(); document.body.style.overflow=''; VZ=null; }
 function vzMuda(d){ if(!VZ||VZ.n<2) return; VZ.i=(VZ.i+d+VZ.n)%VZ.n; vzMostra(); }
 function vzMostra(){ if(!VZ) return; var x=VZ.x, fid=(x.f||[])[VZ.i], im=$('#vzI'), L=$('#vzL'), k=VZ.i, id=VZ.id;
+  var fv=$('#vzV'); if(fv) fv.remove(); im.style.display='';
+  if(fid&&fid.indexOf('v~')===0){ $('#vzC').textContent=VZ.n>1?(VZ.i+1)+' / '+VZ.n:''; var dd=document.querySelectorAll('.vzS'); for(var q2=0;q2<dd.length;q2++) dd[q2].style.display=VZ.n>1?'':'none';
+    im.style.display='none'; L.style.display='none'; var fr=document.createElement('iframe'); fr.id='vzV'; fr.setAttribute('allow','autoplay; fullscreen'); fr.setAttribute('allowfullscreen',''); fr.style.cssText='width:100%;height:calc(100vh - 170px);border:0;background:#000'; fr.src='https://drive.google.com/file/d/'+fid.slice(2)+'/preview'; $('.vzImg').appendChild(fr); return; }
   $('#vzC').textContent=VZ.n>1?(VZ.i+1)+' / '+VZ.n:'';
   var d=document.querySelectorAll('.vzS'); for(var q=0;q<d.length;q++) d[q].style.display=VZ.n>1?'':'none';
   var mostra=function(b64){ if(!VZ||VZ.i!==k||VZ.id!==id) return; im.src='data:image/jpeg;base64,'+b64; L.style.display='none'; };
@@ -2408,7 +2435,7 @@ function vzMostra(){ if(!VZ) return; var x=VZ.x, fid=(x.f||[])[VZ.i], im=$('#vzI
   if(k===0&&x.mini){ im.src='data:image/jpeg;base64,'+x.mini; L.style.display=''; L.textContent='A carregar…'; } else { im.removeAttribute('src'); L.style.display=''; L.textContent='A carregar…'; }
   vzBusca(id,fid).then(function(b){ if(b){ mostra(b); vzPre((k+1)%VZ.n); } else if(VZ&&VZ.i===k){ L.style.display=''; L.textContent='Não foi possível abrir esta foto.'; } }); }
 function vzBusca(id,fid){ if(VZC[fid]) return Promise.resolve(VZC[fid]); return call('fotoMomento',S.tk,id,fid).then(function(b){ if(b) VZC[fid]=b; return b; }).catch(function(){ return ''; }); }
-function vzPre(j){ if(!VZ) return; var fid=(VZ.x.f||[])[j]; if(fid&&!VZC[fid]&&VZ.n>1) vzBusca(VZ.id,fid); }
+function vzPre(j){ if(!VZ) return; var fid=(VZ.x.f||[])[j]; if(fid&&fid.indexOf('v~')!==0&&!VZC[fid]&&VZ.n>1) vzBusca(VZ.id,fid); }
 function vzTira(){ if(!VZ) return; var id=VZ.id, fid=(VZ.x.f||[])[VZ.i]; if(!fid) return toast('Esta é a foto de capa. Edita o momento para a mudar.');
   toast('Apagar esta foto?','Apagar',function(){ ocupado(1); call('tirarFotoMomento',S.tk,id,fid).then(function(){ ocupado(-1); delete VZC[fid]; S.gal=null; S.galT=0; guarda('jam_gal',null); vzFecha(); toast('Foto apagada'); galeriaCarrega(true); }).catch(function(e){ ocupado(-1); erro(e); }); }); }
 VISTAS.momento=function(){ if(!podeGal()) return VISTAS.quemSomos(); S.editar=true;
@@ -2417,24 +2444,39 @@ VISTAS.momento=function(){ if(!podeGal()) return VISTAS.quemSomos(); S.editar=tr
   return hero('azul',x.id?'Editar momento':'Novo momento','Os nossos momentos',"ir('conhecer')")+'<div class="pag"><div class="cartao">'+
     '<label style="margin-top:0">Título</label><input id="moT" class="campo" maxlength="80" value="'+esc(x.titulo||'')+'" placeholder="ex.: Gala de Natal">'+
     '<label>Data</label><input id="moD" class="campo" type="date" value="'+esc(x.data||S.d.hoje||hojeLocal())+'">'+
-    '<label>Fotos</label>'+(x.id?'<div class="mut peq" style="margin-bottom:6px">Já tem '+n+' foto'+(n===1?'':'s')+'. As que escolheres agora são acrescentadas. Para apagar uma, abre-a e carrega em "Apagar esta foto".</div>':'')+
-    '<input id="moF" type="file" accept="image/*" multiple class="campo" onchange="momFotos(this)"><div class="mut peq" id="moFt">Escolhe até 20 fotos de uma vez (a primeira é a capa).</div><div id="moP" class="mmPrev"></div>'+
+    '<label>Fotos e vídeos</label>'+(x.id?'<div class="mut peq" style="margin-bottom:6px">Já tem '+n+' item'+(n===1?'':'s')+'. O que escolheres agora é acrescentado. Para apagar um, abre-o e carrega em "Apagar este item".</div>':'')+
+    '<input id="moF" type="file" accept="image/*,video/*" multiple class="campo" onchange="momFotos(this)"><div class="mut peq" id="moFt">Escolhe até 20 fotos e vídeos de uma vez (o primeiro é a capa). Vídeos até 40 MB, cerca de 30 segundos.</div><div id="moP" class="mmPrev"></div>'+
     '<div class="btns"><button class="btn" id="moB" onclick="gravaMomento(\''+(x.id||'')+'\')">Guardar</button>'+(x.id?'<button class="btn perigo" onclick="apagaMomento(\''+x.id+'\')">Apagar momento</button>':'')+'</div></div></div>'; };
 function momFotos(inp){ var L=Array.prototype.slice.call(inp.files||[],0,20); S.momFiles=L; var p=$('#moP'); p.innerHTML='';
-  L.forEach(function(f){ var im=document.createElement('img'); im.src=URL.createObjectURL(f); im.onload=function(){ URL.revokeObjectURL(im.src); }; p.appendChild(im); });
-  $('#moFt').textContent=L.length?(L.length+' foto'+(L.length>1?'s':'')+' escolhida'+(L.length>1?'s':'')+'.'):'Escolhe até 20 fotos de uma vez (a primeira é a capa).'; }
+  L.forEach(function(f){ if(ehVideo(f)){ var d=document.createElement('div'); d.style.cssText='position:relative;display:inline-block'; var v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='metadata'; v.src=URL.createObjectURL(f)+'#t=0.5'; var pl=document.createElement('span'); pl.textContent='▶'; pl.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;text-shadow:0 0 4px #000'; d.appendChild(v); d.appendChild(pl); p.appendChild(d); }
+    else { var im=document.createElement('img'); im.src=URL.createObjectURL(f); im.onload=function(){ URL.revokeObjectURL(im.src); }; p.appendChild(im); } });
+  var nv=L.filter(ehVideo).length; $('#moFt').textContent=L.length?(L.length+' item'+(L.length>1?'s':'')+' escolhido'+(L.length>1?'s':'')+(nv?' (incluindo '+nv+' vídeo'+(nv>1?'s':'')+')':'')+'.'):'Escolhe até 20 fotos e vídeos de uma vez (o primeiro é a capa). Vídeos até 40 MB, cerca de 30 segundos.'; }
+function ehVideo(f){ return /^video\//.test(f.type||'')||/\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name||''); }
+function videoFrame(f){ return new Promise(function(res){ var v=document.createElement('video'), u=URL.createObjectURL(f), t=null, fim=function(b){ clearTimeout(t); try{URL.revokeObjectURL(u);}catch(e){} res(b||''); };
+  v.muted=true; v.playsInline=true; v.preload='auto'; v.src=u; t=setTimeout(function(){ fim(''); },9000); v.onerror=function(){ fim(''); };
+  v.onloadeddata=function(){ try{ v.currentTime=Math.min(1,(v.duration||2)/2); }catch(e){ fim(''); } };
+  v.onseeked=function(){ try{ var w=v.videoWidth,h=v.videoHeight,k=Math.min(1,560/Math.max(w,h)), c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(v,0,0,c.width,c.height); var q=.7,b=c.toDataURL('image/jpeg',q).split(',')[1]; while(b.length>45000&&q>.3){ q-=.1; b=c.toDataURL('image/jpeg',q).split(',')[1]; } fim(b.length>45000?'':b); }catch(e){ fim(''); } }; }); }
+function lerB64(blob){ return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){ res(String(r.result).split(',')[1]||''); }; r.onerror=function(){ rej(new Error('Não consegui ler o vídeo.')); }; r.readAsDataURL(blob); }); }
+function enviaVideo(mid,f,prog){ var P=786432; if(f.size>40*1024*1024) return Promise.reject(new Error('Vídeo demasiado grande (máximo 40 MB, cerca de 30 segundos).'));
+  var mime=f.type||(/\.mov$/i.test(f.name)?'video/quicktime':'video/mp4');
+  return call('videoIniciar',S.tk,mid,f.name||'video.mp4',mime,f.size).then(function(tok){ var ini=0;
+    var passo=function(){ if(ini>=f.size) return Promise.resolve(); var fim=Math.min(ini+P,f.size);
+      return lerB64(f.slice(ini,fim)).then(function(b){ return call('videoParte',S.tk,tok,ini,b).catch(function(){ return call('videoParte',S.tk,tok,ini,b); }); }).then(function(){ ini=fim; prog(Math.round(ini/f.size*100)); return passo(); }); };
+    return passo(); }); }
 function reduzAte(f,max,lim){ return reduz(f,max,false,.72).then(function(b){ return b.length>lim?reduz(f,Math.round(max*.75),false,.6):b; }).then(function(b){ if(b.length>lim) throw new Error('Uma foto é demasiado grande.'); return b; }); }
 function gravaMomento(id){ var o={id:id||'',titulo:$('#moT').value.trim(),data:$('#moD').value,link:''}, F=S.momFiles||[];
-  if(!o.titulo) return toast('Falta o título.'); if(!o.data) return toast('Falta a data.'); if(!id&&!F.length) return toast('Escolhe pelo menos uma foto.');
+  if(!o.titulo) return toast('Falta o título.'); if(!o.data) return toast('Falta a data.'); if(!id&&!F.length) return toast('Escolhe pelo menos uma foto ou vídeo.');
   var b=$('#moB'); if(b) b.disabled=true; ocupado(1);
-  var capa=F.length?reduzAte(F[0],560,45000):Promise.resolve('');
+  var capa=F.length?(ehVideo(F[0])?videoFrame(F[0]):reduzAte(F[0],560,45000)):Promise.resolve('');
+  var big=F.filter(function(f){return ehVideo(f)&&f.size>40*1024*1024;}); if(big.length){ ocupado(-1); if(b) b.disabled=false; return toast('Há um vídeo com mais de 40 MB. Corta para cerca de 30 segundos.'); }
   capa.then(function(mini){ if(mini&&(!id||!(((S.gal||[]).filter(function(g){return g.id===id;})[0]||{}).mini))) o.mini=mini; return call('guardarMomento',S.tk,o); })
   .then(function(mid){ var i=0, ok=0, falhou=0;
     var seg=function(){ if(i>=F.length) return Promise.resolve();
-      if(b) b.textContent='A enviar '+(i+1)+' de '+F.length+'…'; var f=F[i++];
-      return reduzAte(f,1280,520000).then(function(g){ return call('enviarFotoMomento',S.tk,mid,g); }).then(function(){ ok++; }).catch(function(){ falhou++; }).then(seg); };
+      var n0=i+1, f=F[i++]; if(b) b.textContent='A enviar '+n0+' de '+F.length+'…';
+      var p=ehVideo(f)?enviaVideo(mid,f,function(pc){ if(b) b.textContent='A enviar o vídeo '+n0+' de '+F.length+' ('+pc+'%)…'; }):reduzAte(f,1280,520000).then(function(g){ return call('enviarFotoMomento',S.tk,mid,g); });
+      return p.then(function(){ ok++; }).catch(function(e){ falhou++; S.momErro=(e&&e.message)||''; }).then(seg); };
     return seg().then(function(){ return {ok:ok,falhou:falhou}; }); })
-  .then(function(r){ ocupado(-1); S.gal=null; S.galT=0; guarda('jam_gal',null); S.editar=false; toast(r.falhou?('Guardado. '+r.falhou+' foto'+(r.falhou>1?'s':'')+' não seguiram: tenta outra vez.'):'Momento guardado'); ir('conhecer'); })
+  .then(function(r){ ocupado(-1); S.gal=null; S.galT=0; guarda('jam_gal',null); S.editar=false; toast(r.falhou?('Guardado. '+r.falhou+' item'+(r.falhou>1?'s':'')+' não seguiu'+(r.falhou>1?'ram':'')+(S.momErro?' ('+S.momErro+')':'')+': tenta outra vez.'):'Momento guardado'); ir('conhecer'); })
   .catch(function(e){ ocupado(-1); if(b){ b.disabled=false; b.textContent='Guardar'; } erro(e); }); }
 function apagaMomento(id){ toast('Apagar este momento e as suas fotos?','Apagar',function(){ ocupado(1); call('apagarMomento',S.tk,id).then(function(){ ocupado(-1); S.gal=(S.gal||[]).filter(function(g){return g.id!==id;}); guarda('jam_gal',JSON.stringify(S.gal)); S.editar=false; toast('Momento apagado'); ir('conhecer'); }).catch(function(e){ ocupado(-1); erro(e); }); }); }
 
@@ -2475,21 +2517,22 @@ function cartoesAv(){ var d=S.d, h='', A=d.avPend||[];
 function escalaHtml(tipo){ var c=tipo==='ativ';
   return '<div class="escala" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px">'+[1,2,3,4,5].map(function(v){
     return '<button type="button" class="escB" data-v="'+v+'" onclick="S.avV='+v+';document.querySelectorAll(\'.escB\').forEach(function(b){b.classList.toggle(\'on\',+b.dataset.v===S.avV);})" style="min-width:0;border:2px solid var(--linha);background:#fff;border-radius:12px;padding:8px 2px;cursor:pointer;font:inherit;color:var(--texto)">'+
-      '<div style="font-size:'+(c?'26px':'22px')+';font-weight:600;line-height:1.2">'+(c?CARAS[v-1]:v)+'</div><div style="font-size:11px;line-height:1.2;margin-top:2px">'+(c?CARAS_L:NUM_L)[v-1]+'</div></button>'; }).join('')+'</div>'; }
+      '<div style="font-size:'+(c?'26px':'22px')+';font-weight:600;line-height:1.2'+(c?'':';color:#E0A800')+'">'+(c?CARAS[v-1]:v+'★')+'</div><div style="font-size:11px;line-height:1.2;margin-top:2px">'+(c?CARAS_L:NUM_L)[v-1]+'</div></button>'; }).join('')+'</div>'; }
 VISTAS.avaliar=function(){ S.editar=true; var p=S.p, t=p.tipo==='app'?'app':'ativ', a=t==='ativ'?((S.d.avPend||[]).filter(function(x){return x.id===p.id;})[0]):null;
   S.avV=0;
   var h=hero('azul', t==='app'?'Avaliar a app':'Avaliar a atividade', t==='app'?'JAM - Geraz do Lima':(a?esc(a.titulo):''), "atras()")+'<div class="pag"><div class="cartao">';
   if(t==='ativ'&&!a) return h+'<div class="vazio">Esta atividade já foi avaliada ou já não está para avaliar.</div></div></div>';
   if(t==='app'&&!S.d.avApp) return h+'<div class="vazio">A avaliação da app não está aberta.</div></div></div>';
   h+='<b>'+(t==='app'?'De 1 a 5, quanto te ajuda a app no dia a dia da JAM?':'Como correu '+esc(a.titulo)+'?')+'</b>'+escalaHtml(t)+
-    '<label>'+(t==='app'?'O que mudavas ou acrescentavas? (opcional)':'O que correu bem e o que podemos melhorar? (opcional)')+'</label><textarea id="avT" class="campo" maxlength="500"></textarea>'+
-    '<div class="mut peq" style="margin-top:6px">É anónimo: ninguém, nem a direção, fica a saber quem respondeu. Se não quiseres ser reconhecido, não escrevas o teu nome nem pormenores teus.</div>'+
+    '<label>'+(t==='app'?(S.d.avPrim?'O que achas da app, o que mudavas ou acrescentavas? (obrigatório na primeira avaliação)':'O que mudavas ou acrescentavas? (opcional)'):'O que correu bem e o que podemos melhorar? (opcional)')+'</label><textarea id="avT" class="campo" maxlength="500"></textarea>'+
+    (t==='app'?'<label class="linha" style="gap:8px;margin-top:10px;align-items:center"><input type="checkbox" id="avN" style="width:20px;height:20px"> <span>Mostrar o meu nome à direção</span></label><div class="mut peq" style="margin-top:4px">Se não marcares, é anónimo: ninguém, nem a direção, fica a saber quem respondeu.</div>':'<div class="mut peq" style="margin-top:6px">É anónimo: ninguém, nem a direção, fica a saber quem respondeu. Se não quiseres ser reconhecido, não escrevas o teu nome nem pormenores teus.</div>')+
     '<div class="btns"><button class="btn" id="avEnv" onclick="enviaAv(\''+t+'\',\''+(a?a.id:'')+'\')">Enviar</button>'+
     (t==='ativ'?'<button class="btn sec" onclick="enviaAv(\'ativ\',\''+a.id+'\',true)">Não fui</button>':'<button class="btn sec" onclick="guarda(\'jam_avAppAdia\',S.d.avApp);ir(\'inicio\')">Agora não</button>')+'</div>';
   return h+'</div></div>'; };
-function enviaAv(t,id,naoFui){ if(!naoFui&&!S.avV) return toast('Escolhe uma opção de 1 a 5.'); var b=$('#avEnv'); if(b) b.disabled=true;
-  var tx=naoFui?'':($('#avT')?$('#avT').value.trim():'');
-  ocupado(1); call('avaliar',S.tk,t,id,naoFui?0:S.avV,tx,!!naoFui).then(function(){ ocupado(-1);
+function enviaAv(t,id,naoFui){ if(!naoFui&&!S.avV) return toast('Escolhe uma opção de 1 a 5.');
+  var tx=naoFui?'':($('#avT')?$('#avT').value.trim():''); if(t==='app'&&S.d.avPrim&&!naoFui&&!tx) return toast('Escreve um comentário na tua primeira avaliação.');
+  var b=$('#avEnv'); if(b) b.disabled=true; var mn=t==='app'&&$('#avN')&&$('#avN').checked;
+  ocupado(1); call('avaliar',S.tk,t,id,naoFui?0:S.avV,tx,!!naoFui,!!mn).then(function(){ ocupado(-1);
     if(t==='ativ') S.d.avPend=(S.d.avPend||[]).filter(function(x){return x.id!==id;}); else S.d.avApp='';
     guarda('jam_d',JSON.stringify(S.d)); toast(naoFui?'Obrigado, fica registado.':'Obrigado pela tua opinião!'); ir(PAIS()?'atividades':'inicio'); carregar(true);
   }).catch(function(e){ ocupado(-1); if(b) b.disabled=false; erro(e); }); }
@@ -2514,7 +2557,7 @@ function resumoAvHtml(o,aid){
   h+=[5,4,3,2,1].map(function(v){ var n=o.dist[v-1]; return '<div style="display:flex;align-items:center;gap:8px;margin-top:4px"><span style="width:26px;text-align:center">'+CARAS[v-1]+'</span><div style="flex:1;min-width:0;background:#F4F6FB;border-radius:6px;height:12px"><div style="width:'+Math.round(n/mx*100)+'%;height:12px;border-radius:6px;background:'+(v>=4?'var(--coral)':v===3?'#9AA8C2':'var(--amarelo)')+'"></div></div><span class="peq" style="width:22px;text-align:right">'+n+'</span></div>'; }).join('');
   h+='<div class="peq" style="margin-top:8px">Satisfeitos (4–5): <b>'+o.bons+'%</b> · Insatisfeitos (1–2): <b>'+o.maus+'%</b> · Índice: <b>'+(o.indice>0?'+':'')+o.indice+'</b></div>';
   if(o.coment&&o.coment.length&&o.coment[0].v===undefined) return h+'<div style="margin-top:8px"><b class="peq">Comentários que a direção partilhou contigo</b>'+o.coment.map(function(c){ return '<div style="padding:6px 0;border-bottom:1px solid var(--linha);white-space:pre-wrap;overflow-wrap:anywhere">'+esc(c.t)+'</div>'; }).join('')+'</div>';
-  if(o.coment) h+=o.coment.length?'<details'+(aid&&S.avAberto===aid?' open':'')+' style="margin-top:8px"><summary class="peq" style="cursor:pointer">Comentários ('+o.coment.length+')</summary>'+(aid?'<div class="mut peq" style="margin:4px 0">Partilha com quem organizou só o que ajuda e motiva. Os comentários são anónimos.</div>':'')+o.coment.map(function(c){ return '<div style="padding:6px 0;border-bottom:1px solid var(--linha)"><span>'+CARAS[c.v-1]+'</span> <span style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(c.t)+'</span>'+(c.q?' <span class="mut peq">· pai/mãe</span>':'')+
+  if(o.coment) h+=o.coment.length?'<details'+(aid&&S.avAberto===aid?' open':'')+' style="margin-top:8px"><summary class="peq" style="cursor:pointer">Comentários ('+o.coment.length+')</summary>'+(aid?'<div class="mut peq" style="margin:4px 0">Partilha com quem organizou só o que ajuda e motiva. Os comentários são anónimos, exceto os de quem escolheu mostrar o nome.</div>':'')+o.coment.map(function(c){ return '<div style="padding:6px 0;border-bottom:1px solid var(--linha)"><span>'+CARAS[c.v-1]+'</span> <span style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(c.t)+'</span>'+(c.q?' <span class="mut peq">· pai/mãe</span>':'')+(c.n?' <span class="mut peq">· '+esc(c.n)+'</span>':'')+
     (aid&&c.k?'<div><button class="btn mini '+(c.s?'':'sec')+'" style="margin-top:4px" onclick="partilhaC(\''+aid+'\',\''+esc(c.k)+'\','+(c.s?'false':'true')+')">'+(c.s?'Partilhado ✓ (tirar)':'Partilhar com quem organizou')+'</button></div>':'')+'</div>'; }).join('')+'</details>':'<div class="mut peq" style="margin-top:6px">Sem comentários.</div>';
   return h; }
 function fechaAv(id){ toast('Fechar já a avaliação? Quem ainda não avaliou deixa de poder.','Fechar',function(){ gravar('fecharAv',[S.tk,id],null,function(){ toast('Avaliação fechada. Quem organizou recebe o agradecimento.'); }); }); }

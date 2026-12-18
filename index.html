@@ -198,6 +198,7 @@ nav button.on{background:var(--amarelo);color:var(--noite);font-weight:600}
 @media (max-width:600px){.btns{justify-content:center}.cartao h3{text-align:center}.cartao .linha.entre h3{text-align:left}}
 .seg button{flex:0 0 auto;border:1px solid var(--linha);border-radius:999px;padding:8px 14px;font-weight:500;background:#fff;cursor:pointer}
 .seg button.on{background:var(--noite);color:#fff;border-color:var(--noite)}
+.cnCampo{margin:10px 0 0;text-align:left}.cnCampo label{font-weight:600;font-size:14px}.cnCampo .mut{font-size:12px;margin:2px 0 4px}.cnAlt{background:#f5c518;color:#222;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;margin-left:6px}
 .dsTab{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 4px}
 .dsTab button{border:1px solid var(--linha);border-radius:14px;background:#fff;padding:8px 4px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
 .dsTab button.on{background:var(--noite);color:#fff;border-color:var(--noite)}
@@ -353,6 +354,7 @@ function erro(e){ toast(' '+(e.message||e)); }
 /* ---------- sessão ---------- */
 function arrancar(){
   if(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1)) document.body.classList.add('ios');
+  var cv=/[?&]convite=(u\d{3})/.exec(location.search||''); if(cv) return ecraConvite(cv[1]);
   S.tk = le('jam_tk');
   var fs = Number(le('jam_fs')); if(fs) S.fs = fs;
   if(!S.tk) return ecraEntrar();
@@ -610,6 +612,7 @@ function render(){
   var f = VISTAS[S.v] || VISTAS.inicio;
   $('#app').innerHTML = f();
   try{ privObrig(); }catch(e){}
+  try{ conhecerObrig(); }catch(e){}
   renderNav();
   try{ bannerDestaque(); }catch(e){}
   if(!S.presOk && S.dadosFrescos) verPresencas();
@@ -801,9 +804,60 @@ VISTAS.historia = function(){
 };
 
 /* ---------- v29d: Conhecer (apresentação em primeiro lugar) ---------- */
+
+/* ---------- v39: ficha Conhecer-te ---------- */
+var CN_=[['gostos','👍 O que gosto','ex.: "gosto de futebol"',1],['hobbies','🎯 Hobbies','ex.: "desenhar", "andar de bicicleta"',1],['naoGosto','👎 O que não gosto','ex.: "acordar cedo"',1],
+  ['jam','✨ O que gostava de fazer na JAM','ex.: "um passeio de núcleo", "ler ou preparar uma atividade", "ser catequista"',0],['musica','🎵 Canto ou instrumento','ex.: "gostava de cantar numa missa", "gostava de tocar piano"',0]];
+function conhecerObrig(){ var d=S.d; if(!d||d.pais||!d.conhecerPede||$('#privOb')||$('#cnOb')) return; abreConhecer(true); }
+function abreConhecer(obrig){ var c=S.d.conhecer||{}, o=document.createElement('div'); o.id='cnOb';
+  o.style.cssText='position:fixed;inset:0;z-index:9997;background:var(--petroleo);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto';
+  o.innerHTML='<div class="cartao" style="max-width:460px;width:100%;margin:auto 0"><h3 style="margin:0 0 6px">🙂 Conhecer-te</h3>'+
+    '<div class="peq" style="background:#FFF8DC;border-radius:10px;padding:10px;line-height:1.45">Responde com calma e com sinceridade. Serve para a direção preparar coisas de que vais gostar. Podes mudar as respostas quando quiseres, no teu perfil.</div>'+
+    CN_.map(function(k){ return '<div class="cnCampo"><label for="cn_'+k[0]+'">'+k[1]+(k[3]?' *':' <span class="mut" style="font-weight:400">(opcional)</span>')+'</label><div class="mut">'+esc(k[2])+'</div><input id="cn_'+k[0]+'" class="campo" maxlength="200" value="'+esc(c[k[0]]||'')+'"></div>'; }).join('')+
+    '<button class="btn larga" id="cnBt" style="margin-top:14px" onclick="gravaConhecer()">Guardar</button>'+(obrig?'':'<button class="ligacao" style="display:block;margin:8px auto 0" onclick="var o=$(\'#cnOb\');if(o)o.remove()">Cancelar</button>')+'</div>';
+  document.body.appendChild(o); }
+function gravaConhecer(){ var d={}, falta='';
+  CN_.forEach(function(k){ var v=(($('#cn_'+k[0])||{}).value||'').trim(); d[k[0]]=v; if(k[3]&&v.length<2&&!falta) falta=k[1].replace(/^\S+\s/,''); });
+  if(falta) return toast('Preenche: '+falta+'.');
+  var b=$('#cnBt'); if(b) b.disabled=true;
+  call('guardarConhecer',S.tk,d).then(function(r){ S.d.conhecer=r; S.d.conhecerPede=false; guarda('jam_d',JSON.stringify(S.d)); var o=$('#cnOb'); if(o) o.remove(); toast('Obrigado!'); render(); })
+    .catch(function(e){ if(b) b.disabled=false; erro(e); }); }
+function cnAlterado(c){ var m=String(c&&c.mudou||''); if(!m) return ''; var q=m.split('|'); return (q[0]||'').slice(0,10)>=somaDiasL(-14)?(q[1]||'alterado'):''; }
+function somaDiasL(n){ var x=new Date(); x.setDate(x.getDate()+n); return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2); }
+function cnLinhas(c){ return CN_.filter(function(k){ return String(c[k[0]]||'').trim(); }).map(function(k){ return '<div style="padding:6px 0;border-top:1px solid var(--linha)"><div class="mut peq">'+k[1]+'</div><div style="overflow-wrap:anywhere">'+esc(c[k[0]])+'</div></div>'; }).join(''); }
+function conhecerPerfilHtml(id){ if(S.d.pais) return ''; var eu=id===S.d.eu.id, c=eu?S.d.conhecer:((S.d.conhecerTodos||[]).filter(function(x){return x.id===id;})[0]);
+  if(!eu&&!S.d.conhecerTodos) return '';
+  var alt=c?cnAlterado(c):'';
+  return '<div class="cartao"><div class="linha entre" style="gap:6px;flex-wrap:wrap"><h3 style="margin:0">🙂 Conhecer-te'+(alt&&!eu?'<span class="cnAlt">alterado</span>':'')+'</h3>'+(eu?'<button class="btn mini" onclick="abreConhecer(false)">'+(c?'Alterar':'Preencher')+'</button>':'')+'</div>'+
+    (c?cnLinhas(c):'<div class="vazio">'+(eu?'Ainda não preencheste.':'Ainda não preencheu.')+'</div>')+(alt&&!eu?'<div class="mut peq" style="margin-top:6px">Mudou: '+esc(alt)+'</div>':'')+'</div>'; }
+function conhecerAdminHtml(){ var T=S.d.conhecerTodos||[], M={}; T.forEach(function(c){ M[c.id]=c; });
+  var G=(S.d.grupoLista||[]).filter(function(m){ return !/teste/i.test(m.nome); }), feitas=G.filter(function(m){return M[m.id];}), alt=feitas.filter(function(m){ return cnAlterado(M[m.id]); }), falta=G.filter(function(m){return !M[m.id];});
+  return '<details class="cartao"><summary style="cursor:pointer;font-weight:700;font-size:17px">🙂 Fichas Conhecer-te <span class="mut peq" style="font-weight:500">('+feitas.length+' de '+G.length+(alt.length?' · '+alt.length+' alteradas':'')+')</span></summary>'+
+    feitas.sort(function(a,b){ return (cnAlterado(M[b.id])?1:0)-(cnAlterado(M[a.id])?1:0)||String(a.nome).localeCompare(b.nome,'pt'); }).map(function(m){ var c=M[m.id];
+      return '<div class="linha toca entre" style="padding:8px 0;border-top:1px solid var(--linha);cursor:pointer" onclick="ir(\'perfil\',{id:\''+m.id+'\'})"><span>'+esc(m.nome)+(cnAlterado(c)?'<span class="cnAlt">alterado</span>':'')+'</span><span class="mut peq">'+esc(String(c.gostos||'').slice(0,40))+'</span></div>'; }).join('')+
+    (falta.length?'<div class="mut peq" style="margin-top:10px">Ainda sem ficha: '+esc(falta.map(function(m){return String(m.nome).split(' ')[0];}).join(', '))+'</div>':'')+'</details>'; }
+/* ---------- v39: convidar um amigo (página só com a apresentação, sem entrar na app) ---------- */
+function convidarAmigo(){ var u=location.origin+location.pathname+'?convite='+S.d.eu.id, t='Conhece a JAM Geraz do Lima, o nosso grupo de jovens 👉 '+u;
+  if(navigator.share) navigator.share({title:'JAM Geraz do Lima',text:t}).catch(function(){}); else window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank'); }
+function ecraConvite(de){
+  $('#nav').innerHTML=''; window.scrollTo(0,0);
+  var topo='<div class="pag" style="padding:0">'+entTopo('A JAM')+'<div class="ent-corpo">';
+  $('#app').innerHTML=topo+'<div class="cartao"><div class="vazio">A carregar…</div></div></div></div>';
+  call('publico',de).then(function(p){
+    var pc=String(p.principais||'').split('\n'), pr=function(k){ return (pc[k]&&pc[k].trim())||PRINCIPAL0[k]; }, cv=p.conv||{};
+    var h=topo+(cv.nome?'<div class="cartao" style="text-align:center;border:2px solid var(--amarelo)"><b>'+esc(cv.nome)+'</b> convidou-te a conhecer a JAM 👋</div>':'')+quemSomosHtml('convidado');
+    h+='<div class="cartao"><h3>O nosso ano</h3>'+MESES_L.map(function(m,k){ return '<div class="linha entre" style="padding:6px 0;border-bottom:1px solid var(--linha)"><span class="mut peq" style="text-transform:capitalize">'+m+'</span><b class="peq" style="text-align:right">'+esc(pr(k))+'</b></div>'; }).join('')+'</div>';
+    if(p.prox) h+='<div class="cartao"><h3>📅 Próxima atividade</h3><b>'+esc(p.prox.titulo)+'</b><div class="mut peq">'+esc(dataBonita(p.prox.inicio))+(p.prox.hora?' · '+esc(p.prox.hora):'')+(p.prox.local?' · '+esc(p.prox.local):'')+'</div><div class="peq" style="margin-top:6px">Aparece! Não precisas de ser membro.</div></div>';
+    var msg=encodeURIComponent('Olá '+(cv.nome||'')+'! Vi a apresentação da JAM e gostava de saber mais.');
+    h+='<div class="cartao" style="text-align:center"><h3 style="justify-content:center">Queres saber mais?</h3>'+
+      (cv.tel?'<a class="btn larga" style="text-decoration:none;display:block;margin-bottom:10px" href="https://wa.me/351'+esc(cv.tel)+'?text='+msg+'" target="_blank">💬 Falar com '+esc(cv.nome)+' no WhatsApp</a>':'')+
+      '<a class="btn sec larga" style="text-decoration:none;display:block" href="https://www.facebook.com/jamgeraz" target="_blank">👍 Seguir no Facebook</a></div></div></div>';
+    $('#app').innerHTML=h;
+  }).catch(function(e){ $('#app').innerHTML=topo+'<div class="cartao"><div class="vazio">Não foi possível carregar. '+esc(e.message||e)+'</div></div></div></div>'; });
+}
 VISTAS.conhecer=function(){
   var anos=+String(S.d.hoje).slice(0,4)-2004-(String(S.d.hoje).slice(5)<'05-13'?1:0);
-  var h=hero('azul','A JAM','Fundada a 13 de maio de 2004 · '+anos+' anos')+'<div class="pag">'+quemSomosHtml('membro');
+  var h=hero('azul','A JAM','Fundada a 13 de maio de 2004 · '+anos+' anos')+'<div class="pag">'+(S.d.pais?'':'<button class="btn amar larga" style="margin:12px 0 4px" onclick="convidarAmigo()">📲 Convidar um amigo</button>')+quemSomosHtml('membro');
   h+=galeriaHtml();
   h+='<div class="cartao"><h3>O nosso ano</h3>'+MESES_L.map(function(m,k){ return '<div class="linha entre" style="padding:6px 0;border-bottom:1px solid var(--linha);gap:10px"><span class="mut peq" style="text-transform:capitalize">'+m+'</span><b class="peq" style="text-align:right">'+esc(principal(k+1))+'</b></div>'; }).join('')+'</div>';
   return h+'</div>'; };
@@ -1716,7 +1770,7 @@ ABAS.faltaMus=function(){
 function maisPartes(){ var h=ABAS.mais(), a=h.indexOf('<div class="cartao"><h3>Últimas alterações</h3>'), b=h.indexOf('<div class="cartao"><div class="linha entre"><h3 style="margin:0">A nossa história'), c=h.indexOf('<div class="cartao"><h3 style="margin:0 0 4px">Ficheiros de acordes');
   if(a<0||b<0||c<0) return [h,'','','']; return [h.slice(0,a),h.slice(a,b),h.slice(b,c),h.slice(c)]; }
 ABAS.resumo=function(){ return avaliacoesDir()+ABAS.stats(); };
-ABAS.pessoas=function(){ return maisPartes()[0]+'<h3 style="margin:12px 4px 4px">Pedidos de acesso</h3>'+ABAS.pedidos()+ABAS.falta()+'<h3 style="margin:16px 4px 4px">Membros</h3>'+ABAS.membros(); };
+ABAS.pessoas=function(){ return maisPartes()[0]+conhecerAdminHtml()+'<h3 style="margin:12px 4px 4px">Pedidos de acesso</h3>'+ABAS.pedidos()+ABAS.falta()+'<h3 style="margin:16px 4px 4px">Membros</h3>'+ABAS.membros(); };
 ABAS.conteudos=function(){ return maisPartes()[2]; };
 ABAS.ferr=function(){ var p=maisPartes(), nl=(S.d.lixo||[]).length;
   var nM=(S.d.musicas||[]).filter(function(m){return !m.temTexto;}).length;
@@ -1929,6 +1983,7 @@ VISTAS.perfil = function(){
     (p.temFoto?'<button class="btn perigo mini" onclick="tiraFoto('+id+')">Tirar foto</button>':'')+
     '<button class="btn sec mini" onclick="ir(\'editarPerfil\',{id:'+id+'})">Editar dados</button></div>';
   h+=(p.id===S.d.eu.id?destPerfilHtml():destaquesHtml(p.id));
+  h+=conhecerPerfilHtml(p.id);
   // percurso
   var ms=marcosDe(p.id), naoAp=marcosNaoAplicaveis(p.id);
   var propM=eu?(S.d.meusPedidos||[]).filter(function(q){return q.tipo==='marco'&&q.estado==='pendente';}):(S.d.porConfirmar||[]).filter(function(q){return q.tipo==='marco'&&q.membroId===p.id;});
@@ -2344,7 +2399,7 @@ function tiraDestaque(id,deMeus){ var eu=S.d.eu.id, d=(S.d.destaques||[]).filter
     if(souPara){ (md.rec||[]).forEach(function(x){ if(x.id===id) x.tirei=true; }); } else { md.dados=(md.dados||[]).filter(function(x){return x.id!==id;}); }
   },function(){ toast(souPara?'Tirado do mural':'Feito'); }); }); }
 /* v29d: banner de destaque (uma vez por membro) e histórico no perfil */
-function bannerDestaque(){ var L=S.d&&S.d.destNovosL; if(!L||!L.length||S.bnDest||S.d.pais||$('#privOb')||$('#bnD')) return; S.bnDest=true;
+function bannerDestaque(){ var L=S.d&&S.d.destNovosL; if(!L||!L.length||S.bnDest||S.d.pais||$('#privOb')||$('#cnOb')||$('#bnD')) return; S.bnDest=true;
   var d=L[0], n=L.length, o=document.createElement('div'); o.id='bnD'; o.className='bnD';
   o.innerHTML='<div class="bnC"><div class="bnEstrela">⭐</div><h2>'+(n>1?'Recebeste '+n+' destaques!':'Recebeste um destaque!')+'</h2><div class="bnIc">'+esc(d.icone||'⭐')+'</div>'+(d.texto?'<p>'+esc(d.texto)+'</p>':'')+'<div class="mut peq">de '+(d.de?esc(nomeDe(d.de)||'?'):'Alguém')+(n>1?' e mais '+(n-1):'')+'</div><button class="btn amar larga" style="margin-top:14px" onclick="fechaBnD(true)">Ver nos meus destaques</button><button class="ligacao" style="display:block;margin:10px auto 0" onclick="fechaBnD()">Fechar</button></div>';
   document.body.appendChild(o); try{ if(navigator.vibrate) navigator.vibrate([70,40,70]); }catch(e){} }

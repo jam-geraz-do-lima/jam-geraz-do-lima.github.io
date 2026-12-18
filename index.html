@@ -1017,13 +1017,60 @@ function semLetra(m){
     '<button class="btn sec" onclick="ir(\'editarMusica\',{id:\''+m.id+'\'})">Escrever a letra</button></div>';
   return h;
 }
+/* v37: músicas por foto (opção A) — leitura no telemóvel com posições e formatação automática */
+var ACPT_={C:'Dó',D:'Ré',E:'Mi',F:'Fá',G:'Sol',A:'Lá',B:'Si'};
+function acPT(x){ var t=String(x||'').replace(/[|]/g,'').replace(/^[-–—.:]+|[.:,;]+$/g,'').replace(/[–—]$/,'-');
+  t=t.replace(/^Do(?=$|[^l])/,'Dó').replace(/^Re(?=$|[^a-z])/,'Ré').replace(/^Fa(?=$|[^a-z])/,'Fá').replace(/^La(?=$|[^a-z])/,'Lá').replace(/^(?:S[a0o]l|5ol|So1|Soi)(?=$|[^a-z])/,'Sol').replace(/^M[íl1](?=$|[^a-z])/,'Mi').replace(/^S[íl1](?=$|[^a-z])/,'Si').replace(/^R[eé]é/,'Ré');
+  t=t.replace(/^(Dó|Do|Ré|Re|Mi|Fá|Fa|Sol|Lá|La|Si|[A-G])(?:[%*gtHé#]|[4f](?=[-m]|$))/,'$1#');
+  var m=/^([A-G])([#b]?)(.*)$/.exec(t); if(m&&(!/^[a-zà-ÿ]/i.test(m[3])||/^(m|maj|min|sus|dim|aug|add)(?![a-zà-ÿ])|^(maj|min|sus|dim|aug|add)/.test(m[3]))) t=ACPT_[m[1]]+m[2]+m[3].replace(/^m(?!aj)/,'-').replace(/\/([A-G])/,function(a,n){return '/'+ACPT_[n];});
+  t=t.replace(/(Dó|Ré|Mi|Fá|Sol|Lá|Si)([#b]?)m(?!aj)/g,'$1$2-');
+  return t; }
+function linhaDeAcordes_(ws){ var n=0; for(var i=0;i<ws.length;i++){ var x=acPT(ws[i].t); if(!x) continue; if(ACORDE.test(x)) n++; else if(!/^\(?\d+x\)?$/i.test(x)&&!ROTULO.test(x)) return false; } return n>0; }
+/* linhas: [{y,ws:[{t,x0,x1}]}] por ordem; devolve o texto com acordes alinhados por cima da letra */
+function partePalavras_(ws){ var r=[]; ws.forEach(function(w){ var t=String(w.t), p=t.split(/(?=[A-GLMRS][a-zóéá#%*-]*)/).filter(String).map(function(x){ return ACORDE.test(acPT(x))||!ACORDE.test(acPT(x.slice(0,-1)))?x:x.slice(0,-1); });
+    if(p.length>1&&!/\//.test(t)&&p.every(function(x){ return ACORDE.test(acPT(x)); })){ var x=w.x0, cw=(w.x1-w.x0)/t.length; p.forEach(function(q){ r.push({t:q,x0:x,x1:x+cw*q.length}); x+=cw*q.length; }); }
+    else r.push(w); }); return r; }
+function letraDePosicoes(linhas,nome){
+  var L=linhas.map(function(l){ var ws=partePalavras_(l.ws.filter(function(w){ return String(w.t).trim(); })).sort(function(a,b){return a.x0-b.x0;}); return {y:l.y,h:l.h||0,ws:ws}; }).filter(function(l){ return l.ws.length; });
+  if(!L.length) return '';
+  var cw=[]; L.forEach(function(l){ l.ac=linhaDeAcordes_(l.ws); if(!l.ac) l.ws.forEach(function(w){ var n=String(w.t).length; if(n>=3) cw.push((w.x1-w.x0)/n); }); });
+  cw.sort(function(a,b){return a-b;}); var chW=cw.length?cw[cw.length>>1]:10;
+  var hs=L.map(function(l){return l.h;}).filter(Boolean).sort(function(a,b){return a-b;}), hMed=hs.length?hs[hs.length>>1]:chW*2;
+  var esq=Math.min.apply(null,L.filter(function(l){return !l.ac;}).map(function(l){return l.ws[0].x0;}).concat([Infinity])); if(!isFinite(esq)) esq=L[0].ws[0].x0;
+  var colsDe=function(l){ var col=0, r=[]; l.ws.forEach(function(w,i){ var t=String(w.t); if(i) col++; r.push({t:t,x0:w.x0,x1:w.x1,c:col}); col+=t.length; }); return r; };
+  var out=[], prevY=null;
+  if(nome&&!L[0].ac){ var a=norm_(L[0].ws.map(function(w){return w.t;}).join(' ')), b=norm_(nome); if(a&&(a===b||a.indexOf(b)>=0||b.indexOf(a)>=0)) L.shift(); }
+  for(var i=0;i<L.length;i++){ var l=L[i];
+    if(prevY!=null&&l.y-prevY>hMed*2.6) out.push('');
+    if(l.ac){ var nx=L[i+1], par=nx&&!nx.ac&&(nx.y-l.y)<hMed*2.6;
+      var ref=par?colsDe(nx):null, s='';
+      l.ws.forEach(function(w){ var c=acPT(w.t); if(!c) return; var x=w.x0, col;
+        if(ref){ var k=-1; for(var j=0;j<ref.length;j++){ if(x<ref[j].x1){ k=j; break; } }
+          if(k<0){ var u=ref[ref.length-1]; col=u.c+u.t.length+Math.max(1,Math.round((x-u.x1)/chW)); }
+          else if(x>=ref[k].x0){ col=ref[k].c+Math.floor((x-ref[k].x0)/Math.max(1,ref[k].x1-ref[k].x0)*ref[k].t.length+0.35); }
+          else col=ref[k].c; }
+        else col=Math.max(0,Math.round((x-esq)/chW));
+        if(s.length&&col<s.length+1) col=s.length+1; s+=new Array(col-s.length+1).join(' ')+c; });
+      out.push(s); if(par){ out.push(maiusc_(nx.ws.map(function(w){return w.t;}).join(' '))); prevY=nx.y; i++; } else prevY=l.y; continue; }
+    out.push(maiusc_(l.ws.map(function(w){return w.t;}).join(' '))); prevY=l.y; }
+  return out.join('\n'); }
+function maiusc_(s){ return s.replace(/^(["'(«]?)([a-zà-ÿ])/,function(a,p,c){ return p+c.toUpperCase(); }); }
+function norm_(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim(); }
+function carregaTesseract_(){ if(window.Tesseract) return Promise.resolve(); if(S.tessP) return S.tessP;
+  S.tessP=new Promise(function(ok,ko){ var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'; s.onload=function(){ ok(); }; s.onerror=function(){ S.tessP=null; ko(new Error('Sem ligação para ler a foto.')); }; document.head.appendChild(s); });
+  return S.tessP; }
+function lerFotoLocal(f,nome){
+  return carregaTesseract_().then(function(){ return Tesseract.recognize(f,'por',{logger:function(m){ if(m.status==='recognizing text'){ var b=$('#ocrP'); if(b) b.textContent=Math.round(m.progress*100)+'%'; } }}); })
+    .then(function(r){ var d=r.data||{}, ls=(d.lines||[]).map(function(l){ return {y:l.bbox.y0,h:l.bbox.y1-l.bbox.y0,ws:(l.words||[]).filter(function(w){ return w.confidence>15||ACORDE.test(acPT(w.text)); }).map(function(w){ return {t:w.text,x0:w.bbox.x0,x1:w.bbox.x1}; })}; });
+      var t=letraDePosicoes(ls,nome); if(!t.trim()) throw new Error('Não consegui ler texto nesta foto. Tenta com mais luz e a folha direita.'); return t; }); }
 /* v22: a app le a foto (OCR do Google), formata como as outras letras e abre a edicao para rever. A foto nao fica guardada. */
 function fotoLetra(id,naEdicao){
   var i=document.createElement('input'); i.type='file'; i.accept='image/*';
   i.onchange=function(){
     var f=i.files&&i.files[0]; if(!f) return;
     toast('A ler a letra da foto… podes continuar a usar a app.'); ocupado(1);
-    reduz(f,2400,false,.9).then(function(b){ return call('lerFotoLetra',S.tk,b); })
+    var nm=(musica(id)||{}).nome||(($('#mNome')||{}).value)||'';
+    lerFotoLocal(f,nm).then(function(t){ return eLinhaAc((t.split('\n')[0])||'')||/\n\s*\S/.test(t)?t:Promise.reject(0); }).catch(function(){ return reduz(f,2400,false,.9).then(function(b){ return call('lerFotoLetra',S.tk,b); }); })
       .then(function(t){ ocupado(-1); t=normalizaLetra(t);
         if(naEdicao){ var a=$('#mTexto'); if(a){ a.value=t; a.disabled=false; } toast('Letra lida. Confere e carrega em Guardar.'); return; }
         /* v28d2d (opção B): não guarda logo; abre a edição com o texto lido para rever e só grava em Guardar */

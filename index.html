@@ -198,6 +198,13 @@ nav button.on{background:var(--amarelo);color:var(--noite);font-weight:600}
 @media (max-width:600px){.btns{justify-content:center}.cartao h3{text-align:center}.cartao .linha.entre h3{text-align:left}}
 .seg button{flex:0 0 auto;border:1px solid var(--linha);border-radius:999px;padding:8px 14px;font-weight:500;background:#fff;cursor:pointer}
 .seg button.on{background:var(--noite);color:#fff;border-color:var(--noite)}
+.dsTab{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 4px}
+.dsTab button{border:1px solid var(--linha);border-radius:14px;background:#fff;padding:8px 4px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.dsTab button.on{background:var(--noite);color:#fff;border-color:var(--noite)}
+.dsTi{font-size:22px;line-height:1.1;position:relative;display:flex;align-items:center;gap:4px}
+.dsTi b{font-size:15px;font-weight:700}
+.dsTi i{font-style:normal;position:absolute;top:-6px;right:-14px;background:#f5c518;color:#222;border-radius:999px;font-size:11px;font-weight:700;padding:1px 6px}
+.dsTl{font-size:11px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .hora2{display:flex;align-items:center;gap:4px}.hora2 select{flex:1 1 0;min-width:0;padding-left:8px;padding-right:4px}
 .ensaio{position:sticky;bottom:84px;z-index:25;display:flex;align-items:center;gap:8px;background:var(--noite);color:#fff;border-radius:14px;padding:8px;margin:10px 0;box-shadow:0 8px 24px rgba(11,31,58,.3)}
 .ensaio button{background:#16294A;color:#fff;border:0;border-radius:10px;padding:10px 12px;font-weight:600;cursor:pointer;flex:0 0 auto}
@@ -2298,9 +2305,9 @@ function bannerDestaque(){ var L=S.d&&S.d.destNovosL; if(!L||!L.length||S.bnDest
 function fechaBnD(vai){ var o=$('#bnD'); if(o) o.remove(); S.d.destNovos=0; S.d.destNovosL=[]; guarda('jam_d',JSON.stringify(S.d)); call('vistoDestaques',S.tk).catch(function(){}); renderNav(); if(vai){ S.dpAba='rec'; ir('perfil',{id:S.d.eu.id}); } }
 function destPerfilHtml(){ if(PAIS()) return ''; var eu=S.d.eu.id, dir=!!(S.d.direcao||ED()), md=S.d.meusDest||{rec:[],dados:[]}, R=md.rec||[], Dd=md.dados||[], ab=S.dpAba||'rec', nov=S.d.destNovos||0;
   var it=function(ic,tx,quem,x){ return '<div class="linha" style="align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--linha)"><span style="font-size:22px;line-height:1.2;flex:0 0 auto">'+esc(ic||'⭐')+'</span><div style="flex:1;min-width:0">'+(tx?'<div style="overflow-wrap:anywhere">'+esc(tx)+'</div>':'')+'<div class="mut peq">'+quem+'</div></div>'+(x||'')+'</div>'; };
-  var tb=function(k,t){ return '<button class="'+(ab===k?'on':'')+'" onclick="S.dpAba=\''+k+'\';S.dTodos=false;render()">'+t+'</button>'; };
+  var tb=function(k,ic,t,n,nv){ return '<button class="'+(ab===k?'on':'')+'" title="'+t+'" onclick="S.dpAba=\''+k+'\';S.dTodos=false;render()"><span class="dsTi">'+ic+(n!=null?'<b>'+n+'</b>':'')+(nv?'<i>'+nv+'</i>':'')+'</span><span class="dsTl">'+t+'</span></button>'; };
   var h='<div class="cartao"><div class="linha entre" style="flex-wrap:wrap;gap:6px"><h3 style="margin:0">⭐ Destaques</h3><button class="btn mini" onclick="ir(\'destaque\',{})">➕ Dar</button></div>'+
-    '<div class="seg" style="margin-top:8px">'+tb('rec','Recebidos ('+R.length+(nov?' · '+nov+' novo'+(nov>1?'s':''):'')+')')+tb('dados','Dados ('+Dd.length+')')+tb('grupo','Do grupo')+'</div>';
+    '<div class="dsTab">'+tb('rec','🏅','Recebidos',R.length,nov)+tb('dados','🎁','Dados',Dd.length)+tb('grupo','👥','Do grupo',(S.d.destaques||[]).length)+'</div>';
   var max=S.dTodos?999:4, mais=function(n){ return n>max?'<button class="chip" style="margin-top:6px" onclick="S.dTodos=true;render()">Ver todos ('+n+')</button>':''; };
   if(ab==='rec'){
     h+=R.length?R.slice(0,max).map(function(x){ return it(x.icone,x.texto,'de '+(x.de?esc(nomeDe(x.de)||'?'):'Alguém')+(x.outros?' · para ti e mais '+x.outros:'')+' · '+esc(dataBonita(x.q))+' · '+(x.vis==='priv'?'só para ti':x.tirei?'tirado do mural':'no mural'),

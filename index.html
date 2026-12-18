@@ -99,7 +99,7 @@ a{color:var(--coral)}
 .pGr .qsIt{cursor:pointer}
 .marca{display:flex;align-items:center;gap:10px;font-family:Outfit;font-weight:600;font-size:15px;margin-bottom:16px;letter-spacing:.3px}
 .logo{width:36px;height:36px;border-radius:50%;display:block;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
-.quizTop{margin-left:auto;background:var(--amarelo);border:0;color:var(--noite);border-radius:999px;padding:5px 12px;font-weight:600;font-size:13px;line-height:1.2;cursor:pointer}.quizTop+.sair{margin-left:0}.sair{margin-left:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:5px 12px;font-weight:500;font-size:13px;cursor:pointer}
+.quizTop{position:absolute;right:14px;bottom:10px;z-index:2;background:var(--amarelo);border:0;color:var(--noite);border-radius:999px;padding:7px 14px;font-weight:600;font-size:13px;line-height:1.2;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}.hero.cj h1,.hero.cj .sub{padding-right:96px}.sair{margin-left:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:5px 12px;font-weight:500;font-size:13px;cursor:pointer}
 .cartao{background:var(--cartao);border-radius:var(--raio);box-shadow:var(--sombra);padding:16px;margin:14px 0;border:1px solid #EDF1F7}
 .cartao h3{font-size:17px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
 .vazio{color:var(--suave);text-align:center;padding:22px 8px}
@@ -165,7 +165,7 @@ nav .barra{pointer-events:auto;display:flex;gap:4px;background:var(--noite);bord
 nav button{flex:1;border:0;background:transparent;color:rgba(255,255,255,.65);border-radius:12px;padding:11px 2px;cursor:pointer;font-weight:500;font-size:13px;position:relative}
 nav button i{display:block;font-style:normal;font-size:23px;line-height:1}
 nav button.on{background:var(--amarelo);color:var(--noite);font-weight:600}
-.badge{position:absolute;top:3px;right:8%;background:#E5484D;color:#fff;border-radius:999px;font-size:10px;padding:1px 6px;font-weight:600}
+.badge{position:absolute;top:3px;right:8%;background:var(--amarelo);color:var(--noite);border-radius:999px;font-size:10px;padding:1px 6px;font-weight:600}
 .letra{white-space:pre-wrap;font-family:Inter,monospace;line-height:1.6;font-size:var(--fs,17px);margin:0;overflow-x:auto}
 .letra .ac{color:var(--coral);font-weight:600}
 .palco{position:fixed;inset:0;z-index:100;background:#08162B;color:#F1F4FA;overflow:auto;padding:70px 22px 120px}
@@ -610,7 +610,7 @@ function render(){
   if(S.aposRender0){ var a0=S.aposRender0; S.aposRender0=null; try{a0();}catch(e){} }
 }
 function renderNav(){
-  var pend = S.d.admin ? (S.d.membros||[]).filter(function(m){return m.estado==='pendente';}).length : 0;
+  var pend = S.d.admin ? (S.d.membros||[]).filter(function(m){return m.estado==='pendente';}).length+faltaLista().length : 0, nInc = (!S.d.admin&&!S.d.pais)?(S.d.incompletos||[]).length:0;
   var tabs=[['inicio','🏠','Início'],['conhecer','ℹ️','A JAM'],[S.subMM==='missas'?'missas':'musicas','🎵','Missas e músicas']];
   tabs.push(['atividades','📅','Atividades'],['grupo','👥','Grupo']);
   if(S.d.pais) tabs=[['historia','📖','O grupo'],['contactos','📞','Contactos'],['atividades','📅','Atividades']];
@@ -620,12 +620,12 @@ function renderNav(){
   if(S.d.pais) base={atividade:'atividades',termo:'atividades',avaliar:'atividades',nota:'historia',quemSomos:'historia'}[S.v]||S.v;
   $('#nav').innerHTML='<div class="barra'+(tabs.length>4?' seis':'')+'">'+tabs.map(function(t){
     return '<button class="'+(base===t[0]||(base==='musicas'&&t[0]==='missas')?'on':'')+'" onclick="ir(\''+t[0]+'\')" title="'+t[2]+'" aria-label="'+t[2]+'"><i>'+t[1]+'</i>'+
-      (t[0]==='admin'&&pend?'<span class="badge">'+pend+'</span>':'')+(S.d.pais?((t[0]==='atividades'&&(S.d.avisos||[]).length)?'<span class="badge">'+S.d.avisos.length+'</span>':(t[0]==='historia'&&novosPed().length)?'<span class="badge">'+novosPed().length+'</span>':''):(t[0]==='inicio'&&nNotif()?'<span class="badge">'+nNotif()+'</span>':''))+'</button>';
+      (t[0]==='admin'&&pend?'<span class="badge">'+pend+'</span>':'')+(t[0]==='grupo'&&nInc?'<span class="badge">'+nInc+'</span>':'')+(S.d.pais?((t[0]==='atividades'&&(S.d.avisos||[]).length)?'<span class="badge">'+S.d.avisos.length+'</span>':(t[0]==='historia'&&novosPed().length)?'<span class="badge">'+novosPed().length+'</span>':''):(t[0]==='inicio'&&nNotif()?'<span class="badge">'+nNotif()+'</span>':''))+'</button>';
   }).join('')+'</div>';
 }
 function hero(cls, titulo, sub, voltar, extra){
-  return '<div class="hero '+(cls||'')+'"><div class="marca"><img class="logo" src="'+LOGO+'" alt="">JAM · Geraz do Lima'+
-   (S.d&&!S.d.pais&&S.v!=='quiz'?'<button class="quizTop" onclick="ir(\'quiz\')" title="Quiz JAM" aria-label="Quiz JAM">🧠 Quiz</button>':'')+'<button class="sair" onclick="sairTudo()">Sair</button></div>'+
+  return '<div class="hero '+(cls||'')+(S.d&&!S.d.pais&&S.v!=='quiz'?' cj':'')+'"><div class="marca"><img class="logo" src="'+LOGO+'" alt="">JAM · Geraz do Lima'+
+   (S.d&&!S.d.pais&&S.v!=='quiz'?'<button class="quizTop" onclick="ir(\'quiz\')" title="Jogar o quiz da JAM" aria-label="Jogar o quiz da JAM">🎮 Jogar</button>':'')+'<button class="sair" onclick="sairTudo()">Sair</button></div>'+
    (voltar?'<button class="voltar" onclick="atras(function(){'+voltar.replace(/"/g,'&quot;')+'})">← Voltar</button>':'')+
    '<h1>'+titulo+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+(extra||'')+'</div>';
 }
@@ -715,17 +715,11 @@ VISTAS.inicio = function(){
   h+='<div class="pag">'+cartaoInstalar();
   if(d.perfilFalta||(d.minhaFalta||[]).length) h+='<div class="cartao toca" style="border:2px solid var(--amarelo);cursor:pointer" onclick="ir(\'completarPerfil\')"><div class="linha entre"><div><b>Completa o teu perfil</b><div class="mut peq">Falta: '+esc(faltaTxt(d.minhaFalta&&d.minhaFalta.length?d.minhaFalta:['nascimento','entrada']))+'.</div></div><span>›</span></div></div>';
   h+=cartoesTipo()+cartoesAv()+vouLer();
-  if((d.incompletos||[]).length) h+='<div class="cartao toca" style="cursor:pointer" onclick="'+(d.admin?'S.aba=\'falta\';ir(\'admin\')':'S.incAb=true;ir(\'pedidos\')')+'"><div class="linha entre"><div><b>Perfis por completar</b><div class="mut peq">'+d.incompletos.length+' membro'+(d.incompletos.length>1?'s':'')+' com dados em falta</div></div><span>›</span></div></div>';
   var mt=minhasTarefas();
   if(mt.length) h+='<div class="cartao" style="border:2px solid var(--amarelo)"><h3>És responsável · '+mt.length+'</h3>'+mt.map(function(x){
     if(x.resp) return '<div class="tarefa toca" onclick="ir(\'atividade\',{id:\''+x.a.id+'\'})"><div style="flex:1"><b>'+esc(x.a.titulo)+'</b><div class="mut peq">Responsável · '+esc(quando(x.a))+'</div></div><span>›</span></div>';
     return '<div class="tarefa'+(x.t.f?' feita':'')+'"><input type="checkbox" '+(x.t.f?'checked':'')+' onchange="marcaTarefa(\''+x.a.id+'\','+x.i+',this.checked)"><div style="flex:1" class="toca" onclick="ir(\'atividade\',{id:\''+x.a.id+'\'})"><div class="tt">'+esc(x.t.t)+'</div><div class="mut peq">'+esc(x.a.titulo)+' · '+esc(quando(x.a))+'</div></div></div>'; }).join('')+'</div>';
-  if(d.admin){
-    var pend=d.membros.filter(function(m){return m.estado==='pendente';});
-    if(pend.length) h+='<div class="cartao" style="border:2px solid var(--amarelo)"><div class="linha entre"><div><b> '+pend.length+' pedido'+(pend.length>1?'s':'')+' de acesso</b><div class="mut">'+esc(pend.map(function(m){return m.nome;}).join(', '))+'</div></div><button class="btn mini" onclick="S.aba=\'pedidos\';ir(\'admin\')">Ver</button></div></div>';
-  }
   var EV=eventosFut(), pe=EV[0]||null;
-  h+=participaHtml();
   if(pe && pe.tipo==='atividade') h+=cartaoProx('Próxima atividade', pe.a.titulo, (eHoje(pe.a)&&!aDecorrer(pe.a)?'Hoje':dataBonita(pe.a.inicio,true))+(pe.a.hora?' · '+horaTxt(pe.a):'')+(pe.a.local?' · '+pe.a.local:''), pe.a.inicio, aDecorrer(pe.a)||pe.a.inicio<d.hoje, "ir('atividade',{id:'"+pe.a.id+"'})");
   if(pe && pe.tipo==='missa'){ var ne=itensM(pe.m).length; h+=cartaoProx('Próxima missa', TIPOS[pe.m.tipo]||pe.m.tipo, dataBonita(pe.m.data,true)+' · '+(ne?ne+' músicas':'músicas por escolher'), pe.m.data, false, "ir('missa',{id:'"+pe.m.id+"'})"); }
   if(!px) h+='<div class="cartao destaque pc"><div class="mut peq pl">Próxima missa</div><h2>Ainda não marcada</h2>'+(ED()?'<button class="btn" style="margin-top:8px" onclick="novaMissa()">+ Planear missa</button>':'')+'</div>';
@@ -739,8 +733,6 @@ VISTAS.inicio = function(){
   h+='<div class="cartao"><h3>Próximos eventos</h3><div class="mut peq" style="margin:-4px 0 6px">Este mês e o próximo · destaque de '+MESES_L[hm0-1]+': '+esc(principal(hm0))+'</div>'+(prox.length?prox.map(function(e){ return e.tipo==='missa'?itemMissa(e.m):itemAtividade(e.a); }).join(''):'<div class="vazio">Sem mais eventos marcados até ao fim do próximo mês.</div>')+
     '<button class="btn sec larga" style="margin-top:10px" onclick="ir(\'atividades\')">Ver todas</button></div>';
   if(resLonge.length) h+='<div class="cartao"><h3>Reserva já a data</h3>'+resLonge.map(linhaReserva).join('')+'</div>';
-  h+='<div class="grelha"><button class="cartao" style="margin:0;border:0;cursor:pointer;text-align:left" onclick="S.subMM=\'musicas\';ir(\'musicas\')"><div style="font-size:28px"></div><b>Cancioneiro</b><div class="mut peq">Letras e acordes</div></button>'+
-     '<button class="cartao" style="margin:0;border:0;cursor:pointer;text-align:left" onclick="S.subMM=\'missas\';ir(\'missas\')"><div style="font-size:28px"></div><b>Missas</b><div class="mut peq">Planos e histórico</div></button></div>';
   return h+'</div>';
 };
 /* ---------- v24: Quiz ---------- */
@@ -1830,8 +1822,11 @@ VISTAS.grupo = function(){
   var eu=pessoa(S.d.eu.id);
   h+='<div class="pag">';
   var mp=S.d.meus||{}, iaE=idade(mp.nascimento), faltaEE=iaE!=null&&iaE<18&&(!mp.eeNome||!mp.eeTel);
+  var nDR=((S.d.meusDest||{}).rec||[]).length;
+  if(eu) h+='<div class="item" onclick="ir(\''+(faltaEE?'editarPerfil':'perfil')+'\',{id:\''+eu.id+'\'})" style="border:2px solid var(--amarelo)">'+avatar(eu)+'<div class="meio"><div class="nome">O meu perfil</div><div class="mut peq">'+(faltaEE?'<b style="color:#A61E25">Falta o contacto do encarregado de educação</b>':(eu.temFoto?'Foto, percurso e contactos':'Põe a tua foto e o teu percurso'))+'</div>'+(nDR?'<div class="peq" style="margin-top:4px"><a href="#" style="color:var(--azul,#1E5BD8);font-weight:600;text-decoration:none" onclick="event.stopPropagation();ir(\'meusDestaques\');return false">⭐ '+nDR+' destaque'+(nDR>1?'s':'')+(S.d.destNovos?' · '+S.d.destNovos+' novo'+(S.d.destNovos>1?'s':''):'')+' ›</a></div>':'')+'</div><span>›</span></div>';
   h+=destaquesHtml(null);
-  if(eu) h+='<div class="item" onclick="ir(\''+(faltaEE?'editarPerfil':'perfil')+'\',{id:\''+eu.id+'\'})" style="border:2px solid var(--amarelo)">'+avatar(eu)+'<div class="meio"><div class="nome">O meu perfil</div><div class="mut peq">'+(faltaEE?'<b style="color:#A61E25">Falta o contacto do encarregado de educação</b>':(eu.temFoto?'Foto, percurso e contactos':'Põe a tua foto e o teu percurso'))+'</div></div><span>›</span></div>';
+  if(!S.d.admin&&(S.d.incompletos||[]).length) h+='<div class="cartao toca" style="cursor:pointer" onclick="S.incAb=true;ir(\'pedidos\')"><div class="linha entre"><div><b>Perfis por completar</b><div class="mut peq">'+S.d.incompletos.length+' membro'+(S.d.incompletos.length>1?'s':'')+' com dados em falta</div></div><span>›</span></div></div>';
+  h+=participaHtml();
   h+='<div class="pesq" style="margin-top:10px"><input id="gq" placeholder="Procurar membro…" value="'+esc(S.gq||'')+'" oninput="S.gq=this.value;filtraGrupo()"></div>';
   h+='<select class="campo" style="margin-top:10px" onchange="S.fGrupo=this.value;render()">'+[['todos','Todos'],['juv','Juvenis'],['jov','Jovens'],['jam','JAMistas'],['pre','Pré-JAMistas'],['dir','Direção']].map(function(c){
     return '<option value="'+c[0]+'" '+(f===c[0]?'selected':'')+'>'+c[1]+'</option>'; }).join('')+'</select>';
@@ -2238,7 +2233,7 @@ function destaquesHtml(pid){ if(PAIS()) return ''; var eu=S.d.eu.id, dir=!!(S.d.
   var D=(S.d.destaques||[]).filter(function(d){ return !pid||(d.para||[]).indexOf(pid)>=0; });
   if(pid&&!D.length) return pid===eu?'':'<button class="btn sec larga" style="margin-top:10px" onclick="ir(\'destaque\',{para:\''+pid+'\'})">Dar um destaque</button>';
   var max=pid||S.dTodos?D.length:3;
-  var h='<div class="cartao"><div class="linha entre" style="flex-wrap:wrap;gap:6px"><h3 style="margin:0">⭐ Destaques</h3><div style="display:flex;gap:6px">'+(pid?'':'<button class="btn sec mini" title="Os meus destaques" onclick="ir(\'meusDestaques\')">🏅 Meus'+(nov?' · '+nov:'')+'</button>')+(pid===eu?'':'<button class="btn mini" onclick="ir(\'destaque\''+(pid?',{para:\''+pid+'\'}':',{}')+')">➕ '+(pid?'Destacar':'Dar')+'</button>')+'</div></div>';
+  var h='<div class="cartao"><div class="linha entre" style="flex-wrap:wrap;gap:6px"><h3 style="margin:0">⭐ Destaques</h3><div style="display:flex;gap:6px">'+(pid===eu?'':'<button class="btn mini" onclick="ir(\'destaque\''+(pid?',{para:\''+pid+'\'}':',{}')+')">➕ '+(pid?'Destacar':'Dar')+'</button>')+'</div></div>';
   h+=D.length?D.slice(0,max).map(function(d){ var pode=dir||d.de===eu||(d.para||[]).indexOf(eu)>=0;
     return '<div class="linha" style="align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--linha)"><span style="font-size:22px;line-height:1.2;flex:0 0 auto">'+esc(d.icone||'⭐')+'</span><div style="flex:1;min-width:0"><b style="overflow-wrap:anywhere">'+esc(nomesD(d.para))+'</b>'+
       (d.texto?'<div style="margin-top:2px;overflow-wrap:anywhere">'+esc(d.texto)+'</div>':'')+'<div class="mut peq">de '+(d.de?esc(nomeDe(d.de)||'?'):'Alguém')+' · '+esc(dataBonita(d.q))+'</div></div>'+

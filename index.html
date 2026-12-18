@@ -618,8 +618,7 @@ function render(){
 }
 function renderNav(){
   var pend = S.d.admin ? (S.d.membros||[]).filter(function(m){return m.estado==='pendente';}).length+faltaLista().length : 0, nInc = (!S.d.admin&&!S.d.pais)?(S.d.incompletos||[]).length:0;
-  var tabs=[['inicio','🏠','Início'],['conhecer','ℹ️','A JAM'],[S.subMM==='missas'?'missas':'musicas','🎵','Missas e músicas']];
-  tabs.push(['atividades','📅','Atividades'],['grupo','👥','Grupo']);
+  var tabs=[['inicio','🏠','Início'],['conhecer','ℹ️','A JAM'],['atividades','📅','Atividades'],[S.subMM==='missas'?'missas':'musicas','🎵','Missas e músicas'],['grupo','👥','Grupo']];
   if(S.d.pais) tabs=[['historia','📖','O grupo'],['contactos','📞','Contactos'],['atividades','📅','Atividades']];
   if(S.d.admin) tabs.push(['admin','⚙️','Admin']);
   var base = {musica:'musicas',editarMusica:'musicas',missas:'musicas',missa:'musicas',editarMissa:'musicas',meusDestaques:'grupo',quemSomos:'conhecer',estatutos:'conhecer',atividade:'atividades',editarAtividade:'atividades',perfil:'grupo',editarPerfil:'grupo',quiz:'inicio',pedidos:'inicio',sugerir:'inicio',avaliar:'inicio',nota:'inicio',completarPerfil:'inicio',completarDe:'inicio',historia:'conhecer',destaque:'grupo',cartaz:'atividades',contactos:'atividades',termo:'atividades'}[S.v] || S.v;

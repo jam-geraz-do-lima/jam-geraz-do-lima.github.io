@@ -17,7 +17,7 @@
 /* v21: a app vive no GitHub Pages; os dados vêm do Apps Script (ponte doPost). */
 var SERVIDOR='https://script.google.com/macros/s/AKfycbw5pIuGsJJy74etyGGeQ8ZEbnNnrzXMqcheNfIDgrgjs1cNWyF_SjPvf55bLGii1u8/exec';
 (function(){
-  var LEITURAS=['versao','entrar','sair','carregar','textoMusica','letras','lerRegisto','foto','fotoDaLetra','publico','quizNovo','quizRanking','nomesPreview','lerFotoLetra','fotoHist','pedirPais','galeria','vistoDestaques','vistoPedidos'];
+  var LEITURAS=['versao','entrar','sair','carregar','textoMusica','letras','lerRegisto','foto','fotoDaLetra','publico','quizNovo','quizRanking','nomesPreview','lerFotoLetra','fotoHist','pedirPais','galeria','vistoDestaques','vistoPedidos','fotoMomento','aquece','enviarFotoMomento','tirarFotoMomento'];
   function chama(fn,args,ok,falha){
     var tenta=function(n){
       var rec=LEITURAS.indexOf(fn)<0&&typeof args[0]==='string'&&!!args[0], vM=(rec&&window.S&&S.d&&S.d.vM&&(S.d.musicas||[]).length&&S.d.vM)||'';
@@ -94,6 +94,9 @@ a{color:var(--coral)}
 .qsD{border-top:1px solid var(--linha)}.qsD summary{display:flex;align-items:center;gap:10px;padding:11px 0;cursor:pointer;list-style:none}.qsD summary::-webkit-details-marker{display:none}.qsD summary::after{content:'›';margin-left:auto;color:var(--mut,#7a869a);font-size:20px;transition:transform .2s}.qsD[open] summary::after{transform:rotate(90deg)}.qsD .qsE{font-size:20px;width:26px;text-align:center}.qsD p{margin:0 0 12px 36px}
 .dsC{display:flex;gap:12px;align-items:flex-start;background:var(--cartao);border-radius:var(--raio);box-shadow:var(--sombra);border:1px solid #EDF1F7;padding:14px;margin:12px 0}.dsI{flex:0 0 auto;width:46px;height:46px;border-radius:50%;background:var(--fundo,#f4f6fb);display:flex;align-items:center;justify-content:center;font-size:24px}
 .qsGr{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.qsIt{flex:0 0 calc(33.333% - 7px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:13px;line-height:1.25;background:var(--fundo,#f4f6fb);border-radius:14px;padding:12px 6px;border:1px solid transparent}.qsGr.c2 .qsIt{flex-basis:calc(50% - 5px)}.qsIt.tap{cursor:pointer;border-color:var(--linha)}.qsIc{font-size:34px;line-height:1}.qsTexto p{margin:0 0 10px;line-height:1.6}.qsTexto h4{margin:14px 0 6px;font:600 15px Outfit,sans-serif;color:var(--noite)}
+.mmG{display:grid;gap:14px}.mmC{position:relative;border-radius:16px;overflow:hidden;background:#dfe6f2;aspect-ratio:4/3;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.14)}.mmC img,.mmC .semFoto{width:100%;height:100%;object-fit:cover;display:block}.mmC .semFoto{display:flex;align-items:center;justify-content:center;font-size:48px}.mmT{position:absolute;left:0;right:0;bottom:0;padding:38px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.74));color:#fff}.mmT b{display:block;font:600 18px Outfit,sans-serif;overflow-wrap:anywhere}.mmT span{font-size:13px;opacity:.9}.mmN{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:3px 10px;font-size:13px}.mmE{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.92);border:0;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}.mmPrev{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mmPrev img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+.vzM{position:fixed;inset:0;z-index:9998;background:#000;display:flex;flex-direction:column;color:#fff}.vzTop{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-size:15px}.vzX{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:50%;width:38px;height:38px;font-size:18px}.vzImg{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}.vzImg img{max-width:100%;max-height:100%;object-fit:contain}.vzCarr{position:absolute;font-size:14px;opacity:.85}.vzS{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.18);border:0;color:#fff;width:42px;height:56px;border-radius:12px;font-size:30px;line-height:1}.vzE{left:6px}.vzD{right:6px}.vzBase{padding:12px 16px 18px;font-size:14px}.vzBase b{font-size:17px;display:block}.vzDel{margin-top:8px;background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:999px;padding:8px 14px;font-size:14px}
+.pGr .qsIt{cursor:pointer}
 .marca{display:flex;align-items:center;gap:10px;font-family:Outfit;font-weight:600;font-size:15px;margin-bottom:16px;letter-spacing:.3px}
 .logo{width:36px;height:36px;border-radius:50%;display:block;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
 .quizTop{margin-left:auto;background:var(--amarelo);border:0;color:var(--noite);border-radius:999px;padding:5px 12px;font-weight:600;font-size:13px;line-height:1.2;cursor:pointer}.quizTop+.sair{margin-left:0}.sair{margin-left:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:5px 12px;font-weight:500;font-size:13px;cursor:pointer}
@@ -434,8 +437,9 @@ var PARENT=['Mãe','Pai','Encarregado de educação','Encarregada de educação'
 function opPar(v){ return '<option value="">Escolhe…</option>'+PARENT.map(function(x){ return '<option'+(v===x?' selected':'')+'>'+x+'</option>'; }).join(''); }
 function passos(l){ return '<ol class="peq" style="margin:12px 0 0;padding-left:20px;line-height:1.6;text-align:left">'+l.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ol>'; }
 /* v28b: entrada organizada por Membro / Pais / Convidado */
+function aquecer(){ if(window.__aq) return; window.__aq=1; try{ call('aquece').catch(function(){}); }catch(e){} }
 function ecraEntrar(extra){
-  extra = extra || {};
+  extra = extra || {}; aquecer();
   $('#nav').innerHTML=''; document.body.style.background='var(--fundo)';
   if(!extra.modo){
     var tp=extra.tipo||le('jam_tipo')||'membro'; if(['membro','pais','convidado'].indexOf(tp)<0) tp='membro';
@@ -699,6 +703,11 @@ function primeiroSabado(){
 var VISTAS = {};
 
 /* ---------- Início ---------- */
+function participaHtml(){ if(PAIS()) return ''; var M=S.d.meusPedidos||[], pend=M.filter(function(p){return p.estado==='pendente';}).length;
+  var B=[['🎵','Sugerir música',"ir('sugerir',{tipo:'musica'})"],['📅','Sugerir atividade',"ir('sugerir',{tipo:'ideia'})"],['❓','Sugerir pergunta do quiz',"ir('sugerir',{tipo:'quiz'})"],['✉️','Nota à direção',"ir('nota')"]];
+  return '<div class="cartao"><h3>💡 Participa</h3><div class="mut peq" style="margin:-4px 0 10px">A JAM faz-se com as ideias de todos. Toca e diz-nos.</div><div class="qsGr c2 pGr">'+
+    B.map(function(x){ return '<div class="qsIt tap" role="button" tabindex="0" onclick="'+x[2]+'"><span class="qsIc">'+x[0]+'</span><span>'+x[1]+'</span></div>'; }).join('')+'</div>'+
+    (M.length?'<button class="ligacao" style="margin-top:10px;padding:4px 0" onclick="ir(\'pedidos\')">Os meus pedidos ('+M.length+(pend?' · '+pend+' à espera':'')+') ›</button>':'')+'</div>'; }
 VISTAS.inicio = function(){
   var d=S.d, nome=d.eu.nome.split(' ')[0];
   var px=proximaMissa();
@@ -706,7 +715,7 @@ VISTAS.inicio = function(){
   h+='<div class="pag">'+cartaoInstalar();
   if(d.perfilFalta||(d.minhaFalta||[]).length) h+='<div class="cartao toca" style="border:2px solid var(--amarelo);cursor:pointer" onclick="ir(\'completarPerfil\')"><div class="linha entre"><div><b>Completa o teu perfil</b><div class="mut peq">Falta: '+esc(faltaTxt(d.minhaFalta&&d.minhaFalta.length?d.minhaFalta:['nascimento','entrada']))+'.</div></div><span>›</span></div></div>';
   h+=cartoesTipo()+cartoesAv()+vouLer();
-  if((d.incompletos||[]).length) h+='<div class="cartao toca" style="cursor:pointer" onclick="S.incAb=true;ir(\'pedidos\')"><div class="linha entre"><div><b>Perfis por completar</b><div class="mut peq">'+d.incompletos.length+' membro'+(d.incompletos.length>1?'s':'')+' com dados em falta</div></div><span>›</span></div></div>';
+  if((d.incompletos||[]).length) h+='<div class="cartao toca" style="cursor:pointer" onclick="'+(d.admin?'S.aba=\'falta\';ir(\'admin\')':'S.incAb=true;ir(\'pedidos\')')+'"><div class="linha entre"><div><b>Perfis por completar</b><div class="mut peq">'+d.incompletos.length+' membro'+(d.incompletos.length>1?'s':'')+' com dados em falta</div></div><span>›</span></div></div>';
   var mt=minhasTarefas();
   if(mt.length) h+='<div class="cartao" style="border:2px solid var(--amarelo)"><h3>És responsável · '+mt.length+'</h3>'+mt.map(function(x){
     if(x.resp) return '<div class="tarefa toca" onclick="ir(\'atividade\',{id:\''+x.a.id+'\'})"><div style="flex:1"><b>'+esc(x.a.titulo)+'</b><div class="mut peq">Responsável · '+esc(quando(x.a))+'</div></div><span>›</span></div>';
@@ -716,6 +725,7 @@ VISTAS.inicio = function(){
     if(pend.length) h+='<div class="cartao" style="border:2px solid var(--amarelo)"><div class="linha entre"><div><b> '+pend.length+' pedido'+(pend.length>1?'s':'')+' de acesso</b><div class="mut">'+esc(pend.map(function(m){return m.nome;}).join(', '))+'</div></div><button class="btn mini" onclick="S.aba=\'pedidos\';ir(\'admin\')">Ver</button></div></div>';
   }
   var EV=eventosFut(), pe=EV[0]||null;
+  h+=participaHtml();
   if(pe && pe.tipo==='atividade') h+=cartaoProx('Próxima atividade', pe.a.titulo, (eHoje(pe.a)&&!aDecorrer(pe.a)?'Hoje':dataBonita(pe.a.inicio,true))+(pe.a.hora?' · '+horaTxt(pe.a):'')+(pe.a.local?' · '+pe.a.local:''), pe.a.inicio, aDecorrer(pe.a)||pe.a.inicio<d.hoje, "ir('atividade',{id:'"+pe.a.id+"'})");
   if(pe && pe.tipo==='missa'){ var ne=itensM(pe.m).length; h+=cartaoProx('Próxima missa', TIPOS[pe.m.tipo]||pe.m.tipo, dataBonita(pe.m.data,true)+' · '+(ne?ne+' músicas':'músicas por escolher'), pe.m.data, false, "ir('missa',{id:'"+pe.m.id+"'})"); }
   if(!px) h+='<div class="cartao destaque pc"><div class="mut peq pl">Próxima missa</div><h2>Ainda não marcada</h2>'+(ED()?'<button class="btn" style="margin-top:8px" onclick="novaMissa()">+ Planear missa</button>':'')+'</div>';
@@ -731,7 +741,6 @@ VISTAS.inicio = function(){
   if(resLonge.length) h+='<div class="cartao"><h3>Reserva já a data</h3>'+resLonge.map(linhaReserva).join('')+'</div>';
   h+='<div class="grelha"><button class="cartao" style="margin:0;border:0;cursor:pointer;text-align:left" onclick="S.subMM=\'musicas\';ir(\'musicas\')"><div style="font-size:28px"></div><b>Cancioneiro</b><div class="mut peq">Letras e acordes</div></button>'+
      '<button class="cartao" style="margin:0;border:0;cursor:pointer;text-align:left" onclick="S.subMM=\'missas\';ir(\'missas\')"><div style="font-size:28px"></div><b>Missas</b><div class="mut peq">Planos e histórico</div></button></div>';
-  h+='<button class="btn sec larga" style="margin-top:12px" onclick="ir(\'quemSomos\')">Quem somos</button>';
   return h+'</div>';
 };
 /* ---------- v24: Quiz ---------- */
@@ -1533,11 +1542,12 @@ function apaga(tipo,id){
 /* ---------- Admin ---------- */
 VISTAS.admin = function(){
   if(!S.d.admin) return VISTAS.inicio();
-  var d=S.d, aba=S.aba||'stats', pend=d.membros.filter(function(m){return m.estado==='pendente';});
-  var abas=[['stats',' Estatísticas'],['pedidos',' Pedidos'+(pend.length?' ('+pend.length+')':'')],['membros',' Membros'],['falta','Em falta ('+d.musicas.filter(function(m){return !m.temTexto;}).length+')'],['lixo',' Lixo'+((d.lixo||[]).length?' ('+d.lixo.length+')':'')],['mais',' Mais']];
+  var d=S.d, AL={stats:'resumo',pedidos:'pessoas',membros:'pessoas',lixo:'ferr',mais:'conteudos'}, aba=S.aba||'resumo'; aba=AL[aba]||aba; if(!ABAS[aba]) aba='resumo';
+  var pend=d.membros.filter(function(m){return m.estado==='pendente';}), nF=faltaLista().length;
+  var abas=[['resumo','📊 Resumo'],['pessoas','👥 Pessoas'+(pend.length?' ('+pend.length+')':'')],['falta','⚠️ Em falta'+(nF?' ('+nF+')':'')],['conteudos','📝 Textos'],['ferr','🛠 Ferramentas']];
   var h=hero('', 'Admin ', 'Só os admins veem esta área ');
   h+='<div class="pag"><div class="seg">'+abas.map(function(a){return '<button class="'+(aba===a[0]?'on':'')+'" onclick="S.aba=\''+a[0]+'\';render()">'+a[1]+'</button>';}).join('')+'</div>';
-  h+=(ABAS[aba]||ABAS.stats)();
+  h+=ABAS[aba]();
   return h+'</div>';
 };
 var ABAS={};
@@ -1645,7 +1655,7 @@ function esvazia(){
   var n=(S.d.lixo||[]).length;
   toast('Apagar de vez os '+n+' itens do Lixo?','Esvaziar',function(){ gravar('esvaziarLixo',[S.tk],function(){ S.d.lixo=[]; },function(t){ toast(t+' itens apagados'); }); });
 }
-ABAS.falta=function(){
+ABAS.faltaMus=function(){
   var l=S.d.musicas.filter(function(m){return !m.temTexto;}).sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt'); });
   var h='<div class="cartao"><p class="mut peq" style="margin:0 0 6px">Músicas sem letra na app, por ordem alfabética. Abre uma e carrega em "Ler a letra de uma foto" ou "Escrever a letra".</p>'+
     '<div class="btns" style="margin:0"><button class="btn sec mini" onclick="recarrega()">Atualizar com a folha</button></div></div>';
@@ -1653,6 +1663,38 @@ ABAS.falta=function(){
   return h+'<div class="cartao">'+l.map(function(m){ return '<div class="lixo-l" style="cursor:pointer" onclick="ir(\'musica\',{id:\''+m.id+'\'})"><div style="flex:1"><b>'+esc(m.nome)+'</b><div class="mut peq">'+esc(m.momentos.join(' · ')||'Sem momento')+' · cantada '+(m.vezes||0)+'×</div></div>'+
     (m.fotoLetra?'<span class="tag" style="background:var(--amarelo);color:var(--noite)">foto enviada</span>':m.linkLetra?'<span class="tag" style="background:var(--verde)">tem link</span>':'<span class="mut peq">sem foto</span>')+'</div>'; }).join('')+'</div>';
 };
+/* ---------- v30: Admin em secoes ---------- */
+function maisPartes(){ var h=ABAS.mais(), a=h.indexOf('<div class="cartao"><h3>Últimas alterações</h3>'), b=h.indexOf('<div class="cartao"><div class="linha entre"><h3 style="margin:0">A nossa história'), c=h.indexOf('<div class="cartao"><h3 style="margin:0 0 4px">Ficheiros de acordes');
+  if(a<0||b<0||c<0) return [h,'','','']; return [h.slice(0,a),h.slice(a,b),h.slice(b,c),h.slice(c)]; }
+ABAS.resumo=function(){ var p=maisPartes(); return p[0]+avaliacoesDir()+ABAS.stats(); };
+ABAS.pessoas=function(){ return '<h3 style="margin:12px 4px 4px">Pedidos de acesso</h3>'+ABAS.pedidos()+'<h3 style="margin:16px 4px 4px">Membros</h3>'+ABAS.membros(); };
+ABAS.conteudos=function(){ return maisPartes()[2]; };
+ABAS.ferr=function(){ var p=maisPartes(), nl=(S.d.lixo||[]).length;
+  return p[1]+p[3]+'<details class="cartao"><summary style="cursor:pointer;font-weight:700;font-size:17px">🗑 Lixo'+(nl?' <span class="mut peq" style="font-weight:500">('+nl+')</span>':'')+'</summary><div class="mut peq" style="margin:6px 0">O que foi apagado fica aqui para o poderes repor.</div>'+ABAS.lixo()+'</details>'; };
+function waFalta(x,txt){
+  var g=(S.d.grupoLista||[]).filter(function(m){ return m.id===x.id; })[0]||(S.d.membros||[]).filter(function(m){ return m.id===x.id; })[0]||{}, ee=g.menor&&String(g.eeTel||'').replace(/\D/g,'').length>=9;
+  var t=String(ee?g.eeTel:g.telefone||'').replace(/\D/g,''); if(t.length===12&&t.indexOf('351')===0) t=t.slice(3);
+  if(t.length!==9||(g.menor&&!ee)) return '';
+  var p=String(x.nome).split(' ')[0], msg=(ee?'Olá! Na app da JAM falta, para '+x.nome+': ':'Olá '+p+'! Na app da JAM falta: ')+txt+'.\nAbre https://jam-geraz-do-lima.github.io/ e entra com o telemóvel e o PIN. Obrigado!';
+  return 'https://wa.me/351'+t+'?text='+encodeURIComponent(msg); }
+function faltaLista(){ var M={}, ord=[], P=function(id,nome){ if(!M[id]){ M[id]={id:id,nome:nome,perf:null,priv:''}; ord.push(id); } return M[id]; };
+  (S.d.incompletos||[]).forEach(function(x){ P(x.id,nomeInc(x)).perf=x.falta||[]; });
+  (S.d.privFalta||[]).forEach(function(x){ P(x.id,x.nome).priv=x.motivo||'Ainda não aceitou'; });
+  return ord.map(function(id){ return M[id]; }).filter(function(x){ return !/teste/i.test(x.nome); }).sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt'); }); }
+ABAS.falta=function(){ var L=faltaLista(), h='', vazios=[];
+  if(!S.d.estatutos) vazios.push('Estatutos'); if(!S.d.termo) vazios.push('Termo de responsabilidade');
+  h+='<div class="cartao"><h3>Por pessoa</h3><div class="mut peq" style="margin:-4px 0 4px">Tudo o que falta a cada pessoa, no mesmo sítio. "Pedir por WhatsApp" abre a mensagem pronta; só envias se quiseres.</div>'+
+    (L.length?L.map(function(x){ var it=[], tx=[];
+      if(x.perf&&x.perf.length){ it.push('📋 Perfil: '+faltaTxt(x.perf)); tx.push('completar o perfil ('+faltaTxt(x.perf)+')'); }
+      if(x.priv){ it.push('🔒 Proteção de dados: '+x.priv.charAt(0).toLowerCase()+x.priv.slice(1)); tx.push('aceitar a proteção de dados'); }
+      var w=waFalta(x,tx.join(' e ')), dp=diasPed(x.id);
+      return '<div style="padding:10px 0;border-top:1px solid var(--linha)"><b>'+esc(x.nome)+'</b>'+it.map(function(t){ return '<div class="mut peq">'+esc(t)+'</div>'; }).join('')+(dp?'<div class="mut peq">'+dp+'</div>':'')+
+        '<div class="btns" style="margin-top:6px">'+(x.perf&&x.perf.length?'<button class="btn mini" onclick="ir(\'completarDe\',{id:\''+x.id+'\'})">Preencher perfil</button>':'')+
+        (w?'<a class="btn mini sec" style="text-decoration:none" href="'+esc(w)+'" target="_blank" rel="noopener" onclick="guarda(\'jam_pinc_'+x.id+'\',String(Date.now()));setTimeout(render,300)">'+(dp?'Pedir outra vez':'Pedir por WhatsApp')+'</a>':'<span class="mut peq">Sem contacto para pedir</span>')+'</div></div>'; }).join(''):'<div class="vazio">Ninguém tem nada em falta.</div>')+'</div>';
+  if(vazios.length) h+='<div class="cartao"><h3>Textos por preencher</h3><div class="peq">'+vazios.map(esc).join(' · ')+'</div><button class="ligacao" style="padding:6px 0" onclick="S.aba=\'conteudos\';render()">Ir para Textos ›</button></div>';
+  var nM=(S.d.musicas||[]).filter(function(m){return !m.temTexto;}).length;
+  h+='<details class="cartao"><summary style="cursor:pointer;font-weight:700;font-size:17px">🎵 Músicas sem letra <span class="mut peq" style="font-weight:500">('+nM+')</span></summary>'+ABAS.faltaMus()+'</details>';
+  return h; };
 function verNomes(){ var b=$('#nomesBox'); b.innerHTML='<p class="mut peq">A verificar…</p>';
   call('nomesPreview',S.tk).then(function(l){
     if(!l.length){ b.innerHTML='<p class="mut peq">Está tudo no formato certo.</p>'; return; }
@@ -1690,15 +1732,15 @@ ABAS.mais=function(){
     '<div class="btns"><button class="btn" onclick="guardaCat()">Guardar</button><button class="btn sec" onclick="S.maisEd=\'\';render()">Cancelar</button></div>';
   else h+='<div class="mut peq" style="margin-top:4px">'+categorias().length+' categorias</div>';
   var nQ=String(S.d.quizCfg||'').split('\n').filter(function(l){return l.split('|').length>=3;}).length;
-  h+='</div><div class="cartao"><div class="linha entre"><h3 style="margin:0">Perguntas do quiz</h3>'+(ed!=='quiz'?'<button class="btn sec mini" onclick="S.maisEd=\'quiz\';render()">Editar</button>':'')+'</div>';
+  h+='</div><div class="cartao"><div class="linha entre"><h3 style="margin:0">Perguntas do quiz</h3>'+(ed!=='quiz'?'<button class="btn sec mini" onclick="S.maisEd=\'quiz\';render()">Editar</button>':'')+'</div><div class="mut peq" style="margin-top:2px">Perguntas escritas por vocês, que entram no quiz ao lado das automáticas.</div>';
   if(ed==='quiz') h+='<p class="mut peq">Uma por linha: pergunta | resposta certa | errada | errada. Ex.: Onde foi a Peregrinação de 2025? | Fátima | Braga | Porto</p><textarea id="quizTxt" class="campo" style="min-height:200px">'+esc(S.d.quizCfg||'')+'</textarea>'+
     '<div class="btns"><button class="btn" onclick="guardaQuiz()">Guardar</button><button class="btn sec" onclick="S.maisEd=\'\';render()">Cancelar</button></div>';
   else h+='<p class="peq" style="margin:10px 0 0">'+nQ+' pergunta'+(nQ===1?'':'s')+' vossa'+(nQ===1?'':'s')+'. As outras são automáticas: membros (entrada, secção, marcos, cargos), músicas, missa e história.</p>';
-  h+='</div><div class="cartao"><h3 style="margin:0 0 4px">Ficheiros de acordes</h3><p class="mut peq">Procura na pasta de acordes os ficheiros das músicas que ainda não têm ficheiro e liga-os.</p>'+
-    '<div class="btns"><button class="btn azul" id="bAc" onclick="ligaAcordes()">Atualizar acordes</button><button class="btn sec" onclick="recarrega()">Atualizar com a folha</button><button class="btn sec" onclick="verNomes()">Uniformizar nomes</button></div><div id="nomesBox"></div>'+
+  h+='</div><div class="cartao"><h3 style="margin:0 0 4px">Ficheiros de acordes</h3><p class="mut peq">Quando alguém põe um ficheiro de acordes na pasta da Drive, estes botões ligam-no à música certa. Só precisas se uma música não mostrar o seu ficheiro.</p>'+
+    '<div class="btns"><button class="btn azul" id="bAc" onclick="ligaAcordes()">Atualizar acordes</button><button class="btn sec" onclick="recarrega()">Atualizar com a folha</button><button class="btn sec" onclick="verNomes()">Uniformizar nomes</button></div><div id="nomesBox"></div><p class="mut peq" style="margin:8px 0 0"><b>Atualizar acordes</b>: liga ficheiros novos às músicas. <b>Atualizar com a folha</b>: lê as alterações feitas à mão na folha Google. <b>Uniformizar nomes</b>: corrige a forma como os nomes das músicas estão escritos.</p>'+
     (S.resAc?'<p class="peq" style="margin:8px 0 0"><b>'+esc(S.resAc)+'</b></p>':'')+'</div>';
   var semW=(S.d.musicas||[]).filter(function(m){return m.temTexto&&!m.ficheiro&&!m.apagado;}).length;
-  h+='<div class="cartao"><h3 style="margin:0 0 4px">Word das músicas</h3><p class="mut peq">Ao guardar uma letra, a app cria o Word com o formato de sempre. Os Word do Rafael não são alterados.</p>'+
+  h+='<div class="cartao"><h3 style="margin:0 0 4px">Word das músicas</h3><p class="mut peq">Um ficheiro Word com a letra de cada música, no formato de sempre. A app cria-o sozinha quando guardas uma letra; o botão serve só para as que ficaram sem Word. Os Word do Rafael não são alterados.</p>'+
     '<p class="peq" style="margin:6px 0 0">'+(semW?semW+' música'+(semW>1?'s':'')+' com letra e sem Word.':'Todas as músicas com letra já têm Word.')+'</p>'+
     (semW?'<div class="btns"><button class="btn azul" id="bWord" onclick="criaWords()">Criar Word de todas</button></div>':'')+
     (S.resW?'<p class="peq" style="margin:8px 0 0"><b>'+esc(S.resW)+'</b></p>':'')+'</div>';
@@ -1788,7 +1830,6 @@ VISTAS.grupo = function(){
   var eu=pessoa(S.d.eu.id);
   h+='<div class="pag">';
   var mp=S.d.meus||{}, iaE=idade(mp.nascimento), faltaEE=iaE!=null&&iaE<18&&(!mp.eeNome||!mp.eeTel);
-  h+='<div class="grelha" style="margin-top:10px"><button class="btn sec" onclick="ir(\'pedidos\')">Pedidos'+(nNotif()?' ('+nNotif()+')':'')+'</button><button class="btn sec" onclick="ir(\'nota\')">Nota à direção</button></div>';
   h+=destaquesHtml(null);
   if(eu) h+='<div class="item" onclick="ir(\''+(faltaEE?'editarPerfil':'perfil')+'\',{id:\''+eu.id+'\'})" style="border:2px solid var(--amarelo)">'+avatar(eu)+'<div class="meio"><div class="nome">O meu perfil</div><div class="mut peq">'+(faltaEE?'<b style="color:#A61E25">Falta o contacto do encarregado de educação</b>':(eu.temFoto?'Foto, percurso e contactos':'Põe a tua foto e o teu percurso'))+'</div></div><span>›</span></div>';
   h+='<div class="pesq" style="margin-top:10px"><input id="gq" placeholder="Procurar membro…" value="'+esc(S.gq||'')+'" oninput="S.gq=this.value;filtraGrupo()"></div>';
@@ -2045,10 +2086,10 @@ VISTAS.pedidos=function(){
   var h=hero('', 'Pedidos', 'O que propuseste e o que tens para confirmar', "ir(S.tabAnt||'inicio')")+'<div class="pag">';
   var C=S.d.porConfirmar||[], M=S.d.meusPedidos||[], nov={}; novosPed().forEach(function(p){ nov[p.id]=1; });
   if(C.length) h+='<h3 style="margin:14px 4px 6px">Por confirmar ('+C.length+')</h3>'+C.map(cartaoConfirmar).join('');
-  h+=perfisInc()+avaliacoesDir();
+  if(!S.d.admin) h+=perfisInc()+avaliacoesDir();
   h+='<div class="cartao"><h3>Os meus pedidos</h3>'+(M.length?M.map(function(p){ return '<div style="padding:8px 0;border-bottom:1px solid var(--linha)'+(nov[p.id]?';background:#FFF6D6;border-radius:8px;padding-left:6px':'')+'"><div class="mut peq">'+esc(NOME_TIPO[p.tipo]||p.tipo)+' · '+esc(String(p.quando).slice(0,10).split('-').reverse().join('/'))+'</div><div>'+descPed(p)+'</div><div style="margin-top:4px">'+estadoPed(p)+(p.estado==='pendente'&&(p.tipo==='musica'||p.tipo==='ideia')?'<div class="mut peq" style="margin-top:4px">'+OBRIG_SUG+'</div>':'')+'</div></div>'; }).join('')
-    :'<div class="vazio">Ainda não propuseste nada. Podes sugerir músicas, correções de letras, atividades, perguntas do quiz, fotos e marcos do teu percurso.</div>')+'</div>';
-  h+='<div class="grelha"><button class="btn sec" onclick="ir(\'sugerir\',{tipo:\'ideia\'})">Sugerir atividade</button><button class="btn sec" onclick="ir(\'sugerir\',{tipo:\'musica\'})">Sugerir música</button></div><button class="btn sec larga" style="margin-top:10px" onclick="ir(\'nota\')">Deixar uma nota à direção</button>';
+    :'<div class="vazio">Ainda não propuseste nada. Usa o cartão "Participa" no Início.</div>')+'</div>';
+  h+='<div class="mut peq" style="text-align:center;margin-top:10px">Para sugerir ou deixar uma nota, usa o cartão "Participa" no Início.</div>';
   if(novosPed().length) S.aposRender=function(){ S.d.pVisto=new Date().toISOString(); guarda('jam_d',JSON.stringify(S.d)); call('vistoPedidos',S.tk).catch(function(){}); renderNav(); };
   return h+'</div>';
 };
@@ -2339,34 +2380,70 @@ VISTAS.quemSomos=function(){ return hero('azul','Quem somos','JAM Geraz do Lima'
 function podeGal(){ return !!(S.d&&!S.d.pais&&S.tk&&(S.d.direcao||ED())); }
 function galeriaHtml(){ if(S.d) S.aposRender0=galeriaCarrega; return '<div id="galeria">'+galeriaCorpo()+'</div>'; }
 function galeriaCorpo(){ var G=S.gal; if(!G){ try{ G=S.gal=JSON.parse(le('jam_gal')||'null'); }catch(e){} }
-  var h='<div class="cartao"><div class="linha entre" style="flex-wrap:wrap;gap:6px"><h3 style="margin:0">Os nossos momentos</h3>'+(podeGal()?'<button class="btn mini" onclick="ir(\'momento\',{})">+ Momento</button>':'')+'</div>';
+  var h='<div class="cartao"><div class="linha entre" style="flex-wrap:wrap;gap:6px"><h3 style="margin:0">Os nossos momentos</h3>'+(podeGal()?'<button class="btn mini" onclick="ir(\'momento\',{})">+ Fotos</button>':'')+'</div>';
   if(!G) return h+'<div class="vazio">A carregar…</div></div>';
   var hj=S.d?S.d.hoje:hojeLocal(), vem=G.filter(function(x){return x.data>=hj;}).sort(function(a,b){return a.data<b.data?-1:1;}), ja=G.filter(function(x){return x.data<hj;});
   if(!G.length) return h+'<div class="vazio">Em breve, fotos dos nossos momentos.</div></div>';
-  var cart=function(x){ var rede=/instagram/.test(x.link)?'Instagram':'Facebook';
-    return '<div class="gm">'+(x.mini?'<img src="data:image/jpeg;base64,'+x.mini+'" alt="" loading="lazy">':'<div class="semFoto">📷</div>')+'<div class="gt"><b>'+esc(x.titulo)+'</b><div class="mut peq">'+esc(dataBonita(x.data))+'</div>'+
-      (x.link?'<a class="peq" href="'+esc(x.link)+'" target="_blank" rel="noopener noreferrer">Ver no '+rede+' ›</a>':'')+(podeGal()?'<div><button class="ligacao peq" style="padding:4px 0" onclick="ir(\'momento\',{id:\''+x.id+'\'})">Editar</button></div>':'')+'</div></div>'; };
-  if(vem.length) h+='<h4 style="margin:12px 0 8px">Vem aí</h4><div class="galeria">'+vem.map(cart).join('')+'</div>';
-  if(ja.length) h+='<h4 style="margin:14px 0 8px">Já fizemos</h4><div class="galeria">'+ja.map(cart).join('')+'</div>';
+  var cart=function(x){ var n=Math.max((x.f||[]).length,x.mini?1:0);
+    return '<div class="mmC" role="button" tabindex="0" onclick="vzAbre(\''+x.id+'\',0)">'+(x.mini?'<img src="data:image/jpeg;base64,'+x.mini+'" alt="" loading="lazy">':'<div class="semFoto">📷</div>')+
+      (n>1?'<span class="mmN">📷 '+n+'</span>':'')+(podeGal()?'<button class="mmE" onclick="event.stopPropagation();ir(\'momento\',{id:\''+x.id+'\'})">Editar</button>':'')+
+      '<div class="mmT"><b>'+esc(x.titulo)+'</b><span>'+esc(dataBonita(x.data))+'</span></div></div>'; };
+  if(vem.length) h+='<h4 style="margin:12px 0 8px">Vem aí</h4><div class="mmG">'+vem.map(cart).join('')+'</div>';
+  if(ja.length) h+='<h4 style="margin:14px 0 8px">Já fizemos</h4><div class="mmG">'+ja.map(cart).join('')+'</div>';
   return h+'</div>'; }
-function galeriaCarrega(){ call('galeria').then(function(g){ S.gal=g||[]; guarda('jam_gal',JSON.stringify(S.gal)); var e=$('#galeria'); if(e) e.innerHTML=galeriaCorpo(); }).catch(function(){ if(!S.gal){ S.gal=[]; var e=$('#galeria'); if(e) e.innerHTML=galeriaCorpo(); } }); }
+function galeriaCarrega(f){ if(f!==true&&S.gal&&S.galT&&Date.now()-S.galT<300000) return;
+  call('galeria').then(function(g){ S.gal=g||[]; S.galT=Date.now(); guarda('jam_gal',JSON.stringify(S.gal)); var e=$('#galeria'); if(e) e.innerHTML=galeriaCorpo(); }).catch(function(){ if(!S.gal){ S.gal=[]; var e=$('#galeria'); if(e) e.innerHTML=galeriaCorpo(); } }); }
+/* visor de fotos (ecrã inteiro, desliza ou usa as setas) */
+var VZC={}, VZ=null;
+function vzAbre(id,i){ var x=(S.gal||[]).filter(function(g){return g.id===id;})[0]; if(!x) return;
+  VZ={id:id,i:i||0,n:Math.max((x.f||[]).length,1),x:x};
+  var o=document.createElement('div'); o.id='vzM'; o.className='vzM';
+  o.innerHTML='<div class="vzTop"><span id="vzC"></span><button class="vzX" onclick="vzFecha()" aria-label="Fechar">✕</button></div><div class="vzImg"><img id="vzI" alt=""><div class="vzCarr" id="vzL">A abrir…</div></div>'+
+    '<button class="vzS vzE" onclick="vzMuda(-1)" aria-label="Anterior">‹</button><button class="vzS vzD" onclick="vzMuda(1)" aria-label="Seguinte">›</button>'+
+    '<div class="vzBase"><b>'+esc(x.titulo)+'</b><div>'+esc(dataBonita(x.data))+'</div>'+(podeGal()&&S.tk?'<button class="vzDel" onclick="vzTira()">🗑 Apagar esta foto</button>':'')+'</div>';
+  var tx=0; o.addEventListener('touchstart',function(e){ tx=e.touches[0].clientX; },{passive:true});
+  o.addEventListener('touchend',function(e){ var dx=e.changedTouches[0].clientX-tx; if(Math.abs(dx)>50) vzMuda(dx<0?1:-1); },{passive:true});
+  document.body.appendChild(o); document.body.style.overflow='hidden'; vzMostra(); }
+function vzFecha(){ var o=$('#vzM'); if(o) o.remove(); document.body.style.overflow=''; VZ=null; }
+function vzMuda(d){ if(!VZ||VZ.n<2) return; VZ.i=(VZ.i+d+VZ.n)%VZ.n; vzMostra(); }
+function vzMostra(){ if(!VZ) return; var x=VZ.x, fid=(x.f||[])[VZ.i], im=$('#vzI'), L=$('#vzL'), k=VZ.i, id=VZ.id;
+  $('#vzC').textContent=VZ.n>1?(VZ.i+1)+' / '+VZ.n:'';
+  var d=document.querySelectorAll('.vzS'); for(var q=0;q<d.length;q++) d[q].style.display=VZ.n>1?'':'none';
+  var mostra=function(b64){ if(!VZ||VZ.i!==k||VZ.id!==id) return; im.src='data:image/jpeg;base64,'+b64; L.style.display='none'; };
+  if(!fid||!S.tk){ if(x.mini) mostra(x.mini); else L.textContent='Sem foto'; return; }
+  if(VZC[fid]){ mostra(VZC[fid]); vzPre((VZ.i+1)%VZ.n); return; }
+  if(k===0&&x.mini){ im.src='data:image/jpeg;base64,'+x.mini; L.style.display=''; L.textContent='A carregar…'; } else { im.removeAttribute('src'); L.style.display=''; L.textContent='A carregar…'; }
+  vzBusca(id,fid).then(function(b){ if(b){ mostra(b); vzPre((k+1)%VZ.n); } else if(VZ&&VZ.i===k){ L.style.display=''; L.textContent='Não foi possível abrir esta foto.'; } }); }
+function vzBusca(id,fid){ if(VZC[fid]) return Promise.resolve(VZC[fid]); return call('fotoMomento',S.tk,id,fid).then(function(b){ if(b) VZC[fid]=b; return b; }).catch(function(){ return ''; }); }
+function vzPre(j){ if(!VZ) return; var fid=(VZ.x.f||[])[j]; if(fid&&!VZC[fid]&&VZ.n>1) vzBusca(VZ.id,fid); }
+function vzTira(){ if(!VZ) return; var id=VZ.id, fid=(VZ.x.f||[])[VZ.i]; if(!fid) return toast('Esta é a foto de capa. Edita o momento para a mudar.');
+  toast('Apagar esta foto?','Apagar',function(){ ocupado(1); call('tirarFotoMomento',S.tk,id,fid).then(function(){ ocupado(-1); delete VZC[fid]; S.gal=null; S.galT=0; guarda('jam_gal',null); vzFecha(); toast('Foto apagada'); galeriaCarrega(true); }).catch(function(e){ ocupado(-1); erro(e); }); }); }
 VISTAS.momento=function(){ if(!podeGal()) return VISTAS.quemSomos(); S.editar=true;
-  var x=S.p.id?(S.gal||[]).filter(function(g){return g.id===S.p.id;})[0]||{}:{}; S.momFoto=null;
-  return hero('azul',x.id?'Editar momento':'Novo momento','Os nossos momentos',"ir('quemSomos')")+'<div class="pag"><div class="cartao">'+
+  var x=S.p.id?(S.gal||[]).filter(function(g){return g.id===S.p.id;})[0]||{}:{}; S.momFiles=[];
+  var n=Math.max((x.f||[]).length,x.mini?1:0);
+  return hero('azul',x.id?'Editar momento':'Novo momento','Os nossos momentos',"ir('conhecer')")+'<div class="pag"><div class="cartao">'+
     '<label style="margin-top:0">Título</label><input id="moT" class="campo" maxlength="80" value="'+esc(x.titulo||'')+'" placeholder="ex.: Gala de Natal">'+
-    '<label>Data</label><input id="moD" class="campo" type="date" value="'+esc(x.data||'')+'">'+
-    '<label>Link do Facebook ou do Instagram (opcional)</label><input id="moL" class="campo" inputmode="url" value="'+esc(x.link||'')+'" placeholder="https://www.facebook.com/…">'+
-    '<label>Foto</label>'+(x.mini?'<img src="data:image/jpeg;base64,'+x.mini+'" alt="" style="display:block;width:160px;border-radius:10px;margin-bottom:6px">':'')+'<input id="moF" type="file" accept="image/*" class="campo" onchange="momFoto(this)"><div class="mut peq" id="moFt"></div>'+
-    '<div class="btns"><button class="btn" id="moB" onclick="gravaMomento(\''+(x.id||'')+'\')">Guardar</button>'+(x.id?'<button class="btn perigo" onclick="apagaMomento(\''+x.id+'\')">Apagar</button>':'')+'</div></div></div>'; };
-function momFoto(inp){ var f=inp.files&&inp.files[0]; if(!f) return; $('#moFt').textContent='A preparar a foto…';
-  reduz(f,640,false,.72).then(function(b){ return b.length>45000?reduz(f,480,false,.6):b; }).then(function(b){ if(b.length>45000) throw new Error('Foto demasiado grande.'); S.momFoto=b; $('#moFt').textContent='Foto pronta.'; }).catch(function(e){ S.momFoto=null; $('#moFt').textContent=e.message||'Foto inválida.'; }); }
-function gravaMomento(id){ var o={id:id||'',titulo:$('#moT').value.trim(),data:$('#moD').value,link:$('#moL').value.trim()};
-  if(!o.titulo) return toast('Falta o título.'); if(!o.data) return toast('Falta a data.');
-  if(o.link&&!/^https:\/\/(www\.|m\.|web\.)?(facebook\.com|instagram\.com|fb\.watch)\//.test(o.link)) return toast('O link tem de ser do Facebook ou do Instagram.');
-  if(S.momFoto) o.mini=S.momFoto;
+    '<label>Data</label><input id="moD" class="campo" type="date" value="'+esc(x.data||S.d.hoje||hojeLocal())+'">'+
+    '<label>Fotos</label>'+(x.id?'<div class="mut peq" style="margin-bottom:6px">Já tem '+n+' foto'+(n===1?'':'s')+'. As que escolheres agora são acrescentadas. Para apagar uma, abre-a e carrega em "Apagar esta foto".</div>':'')+
+    '<input id="moF" type="file" accept="image/*" multiple class="campo" onchange="momFotos(this)"><div class="mut peq" id="moFt">Escolhe até 20 fotos de uma vez (a primeira é a capa).</div><div id="moP" class="mmPrev"></div>'+
+    '<div class="btns"><button class="btn" id="moB" onclick="gravaMomento(\''+(x.id||'')+'\')">Guardar</button>'+(x.id?'<button class="btn perigo" onclick="apagaMomento(\''+x.id+'\')">Apagar momento</button>':'')+'</div></div></div>'; };
+function momFotos(inp){ var L=Array.prototype.slice.call(inp.files||[],0,20); S.momFiles=L; var p=$('#moP'); p.innerHTML='';
+  L.forEach(function(f){ var im=document.createElement('img'); im.src=URL.createObjectURL(f); im.onload=function(){ URL.revokeObjectURL(im.src); }; p.appendChild(im); });
+  $('#moFt').textContent=L.length?(L.length+' foto'+(L.length>1?'s':'')+' escolhida'+(L.length>1?'s':'')+'.'):'Escolhe até 20 fotos de uma vez (a primeira é a capa).'; }
+function reduzAte(f,max,lim){ return reduz(f,max,false,.72).then(function(b){ return b.length>lim?reduz(f,Math.round(max*.75),false,.6):b; }).then(function(b){ if(b.length>lim) throw new Error('Uma foto é demasiado grande.'); return b; }); }
+function gravaMomento(id){ var o={id:id||'',titulo:$('#moT').value.trim(),data:$('#moD').value,link:''}, F=S.momFiles||[];
+  if(!o.titulo) return toast('Falta o título.'); if(!o.data) return toast('Falta a data.'); if(!id&&!F.length) return toast('Escolhe pelo menos uma foto.');
   var b=$('#moB'); if(b) b.disabled=true; ocupado(1);
-  call('guardarMomento',S.tk,o).then(function(){ ocupado(-1); S.gal=null; guarda('jam_gal',null); S.editar=false; toast('Momento guardado'); ir('quemSomos'); }).catch(function(e){ ocupado(-1); if(b) b.disabled=false; erro(e); }); }
-function apagaMomento(id){ toast('Apagar este momento?','Apagar',function(){ ocupado(1); call('apagarMomento',S.tk,id).then(function(){ ocupado(-1); S.gal=(S.gal||[]).filter(function(g){return g.id!==id;}); guarda('jam_gal',JSON.stringify(S.gal)); S.editar=false; toast('Momento apagado'); ir('quemSomos'); }).catch(function(e){ ocupado(-1); erro(e); }); }); }
+  var capa=F.length?reduzAte(F[0],560,45000):Promise.resolve('');
+  capa.then(function(mini){ if(mini&&(!id||!(((S.gal||[]).filter(function(g){return g.id===id;})[0]||{}).mini))) o.mini=mini; return call('guardarMomento',S.tk,o); })
+  .then(function(mid){ var i=0, ok=0, falhou=0;
+    var seg=function(){ if(i>=F.length) return Promise.resolve();
+      if(b) b.textContent='A enviar '+(i+1)+' de '+F.length+'…'; var f=F[i++];
+      return reduzAte(f,1280,520000).then(function(g){ return call('enviarFotoMomento',S.tk,mid,g); }).then(function(){ ok++; }).catch(function(){ falhou++; }).then(seg); };
+    return seg().then(function(){ return {ok:ok,falhou:falhou}; }); })
+  .then(function(r){ ocupado(-1); S.gal=null; S.galT=0; guarda('jam_gal',null); S.editar=false; toast(r.falhou?('Guardado. '+r.falhou+' foto'+(r.falhou>1?'s':'')+' não seguiram: tenta outra vez.'):'Momento guardado'); ir('conhecer'); })
+  .catch(function(e){ ocupado(-1); if(b){ b.disabled=false; b.textContent='Guardar'; } erro(e); }); }
+function apagaMomento(id){ toast('Apagar este momento e as suas fotos?','Apagar',function(){ ocupado(1); call('apagarMomento',S.tk,id).then(function(){ ocupado(-1); S.gal=(S.gal||[]).filter(function(g){return g.id!==id;}); guarda('jam_gal',JSON.stringify(S.gal)); S.editar=false; toast('Momento apagado'); ir('conhecer'); }).catch(function(e){ ocupado(-1); erro(e); }); }); }
 
 /* ---------- v29: Admin → Mais: últimas alterações e proteção de dados ---------- */
 var ULT_T={atividade:['📅','apagarAtividade'],missa:['⛪','apagarMissa'],musica:['🎵','apagarMusica'],momento:['📷','apagarMomento']};
@@ -2375,7 +2452,6 @@ function ultimasHtml(){ var U=S.d.ultimas||[], P=S.d.privFalta||[], h='';
     (U.length?U.map(function(x){ var t=ULT_T[x.tipo]||['•',''];
       return '<div class="linha" style="gap:10px;padding:8px 0;border-top:1px solid var(--linha)"><span style="font-size:20px;flex:0 0 auto">'+t[0]+'</span><div style="flex:1;min-width:0"><b style="overflow-wrap:anywhere">'+esc(x.nome||'')+'</b><div class="mut peq">'+esc(x.quem)+' · '+esc(String(x.quando||'').slice(0,10).split('-').reverse().join('/'))+'</div></div>'+
         '<button class="btn sec mini" onclick="apagaUlt(\''+x.tipo+'\',\''+x.id+'\')">Apagar</button></div>'; }).join(''):'<div class="vazio">Nada criado nos últimos 30 dias.</div>')+'</div>';
-  h+='<details class="cartao"><summary style="cursor:pointer;font-weight:700;font-size:17px">Proteção de dados'+(P.length?' <span class="mut peq" style="font-weight:500">('+P.length+' sem aceitar)</span>':' <span class="mut peq" style="font-weight:500">(todos aceitaram)</span>')+'</summary>'+(P.length?'<div class="mut peq" style="margin:8px 0 6px">Membros e pais ainda sem aceitação (aceitam no próximo acesso).</div>'+P.map(function(x){ return '<div class="linha entre" style="padding:6px 0;border-top:1px solid var(--linha);gap:8px"><span style="min-width:0;overflow-wrap:anywhere">'+esc(x.nome)+'</span><span class="mut peq" style="text-align:right">'+esc(x.motivo)+'</span></div>'; }).join(''):'')+'</details>';
   return h; }
 function apagaUlt(tipo,id){ var t=ULT_T[tipo]; if(!t) return;
   toast('Apagar?','Apagar',function(){ gravar(t[1],[S.tk,id],function(){ S.d.ultimas=(S.d.ultimas||[]).filter(function(x){return !(x.tipo===tipo&&x.id===id);}); if(tipo==='momento'){ S.gal=null; guarda('jam_gal',null); } },function(){ toast(tipo==='momento'?'Apagado':'Enviado para o Lixo'); }); }); }
@@ -2427,7 +2503,7 @@ function enviaAv(t,id,naoFui){ if(!naoFui&&!S.avV) return toast('Escolhe uma op�
 VISTAS.nota=function(){ S.editar=true;
   var h=hero('azul','Nota para a direção','Uma ideia, uma informação ou um feedback',"atras()")+'<div class="pag"><div class="cartao">';
   h+='<label style="margin-top:0">A tua nota</label><textarea id="ntT" class="campo" maxlength="1000" style="min-height:140px" placeholder="Ex.: podíamos ensaiar ao sábado de manhã."></textarea>'+
-    '<div class="mut peq" style="margin-top:6px">Vai para a direção com o teu nome, para te poderem responder. Para sugerir músicas ou atividades usa '+(PAIS()?'esta nota.':'"Sugerir" em Pedidos.')+'</div>'+
+    '<div class="mut peq" style="margin-top:6px">Vai para a direção com o teu nome, para te poderem responder. Para sugerir músicas, atividades ou perguntas usa '+(PAIS()?'esta nota.':'o cartão "Participa" no Início.')+'</div>'+
     '<div class="btns"><button class="btn" id="ntEnv" onclick="enviaNota()">Enviar</button><button class="btn sec" onclick="atras()">Cancelar</button></div></div></div>';
   return h; };
 function enviaNota(){ var t=($('#ntT')||{}).value||''; if(t.replace(/\s/g,'').length<3) return toast('Escreve a tua nota.'); var b=$('#ntEnv'); if(b) b.disabled=true;
@@ -2517,7 +2593,7 @@ function gravaCompletarDe(id){
   if(!Object.keys(d).length) return toast('Não preencheste nada.');
   ocupado(1); call('completarPerfilDe',S.tk,id,d).then(function(r){ ocupado(-1);
     toast(r&&r.ja&&r.ja.length?'Guardado. Já estava preenchido: '+faltaTxt(r.ja):'Perfil atualizado'); return carregar(true); })
-    .then(function(){ S.incAb=true; ir('pedidos'); }).catch(function(e){ ocupado(-1); erro(e); });
+    .then(function(){ if(S.d.admin){ S.aba='falta'; ir('admin'); } else { S.incAb=true; ir('pedidos'); } }).catch(function(e){ ocupado(-1); erro(e); });
 }
 VISTAS.sugerir=function(){
   var t=S.p.tipo||'ideia', T={musica:'Sugerir uma música',ideia:'Sugerir uma atividade',quiz:'Sugerir uma pergunta'};
